@@ -825,7 +825,7 @@ export default function AdminLoginPage() {
                   <button
                     type="button"
                     className="al-demo al-demo-as"
-                    onClick={() => fill("budi", "budi123")}
+                    onClick={() => fill("admin.sd", "sdintegral2026")}
                   >
                     Admin Sekolah
                   </button>

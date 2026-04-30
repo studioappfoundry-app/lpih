@@ -1,4 +1,15 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+
+// ─── ScrollToTop ──────────────────────────────────────────────────────────────
+// Setiap kali route berganti, scroll otomatis ke paling atas halaman.
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname])
+  return null
+}
 
 // ─── Public Pages ───────────────────────────────────────────────────────────
 import HomePage from './pages/public/HomePage.jsx'
@@ -93,6 +104,7 @@ function AdminGuard({ children, saOnly = false }) {
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
 
         {/* ── Public Routes ─────────────────────────────────── */}
@@ -100,6 +112,7 @@ export default function App() {
         <Route path="/sekolah" element={<SekolahPage />} />
         <Route path="/sekolah/:slug" element={<SekolahPage />} />
         <Route path="/blog" element={<BlogPage />} />
+        <Route path="/blog/tag/:tag" element={<BlogPage />} />
         <Route path="/blog/:slug" element={<BlogPage />} />
         <Route path="/ppdb" element={<PPDBPage />} />
 

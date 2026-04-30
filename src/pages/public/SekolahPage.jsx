@@ -1,50 +1,62 @@
+import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import Navbar from "../../components/shared/Navbar";
 import Footer from "../../components/shared/Footer";
+import useDB from "../../hooks/useDB";
 
-// ── data sekolah — statis (tidak ada di DB, ini config UI) ───────────────────
-const SCHOOLS = [
-  {
+// ── UI config per jenjang — field yang TIDAK ada di DB (tampilan saja) ─────────
+// id sesuai dengan seedData.js: sch1=TK, sch2=SD, sch3=SMP, sch4=SMA
+const SCHOOL_UI_CONFIG = {
+  sch1: {
     slug: "tk-islam-terpadu",
-    level: "TK",
-    name: "TK Islam Terpadu",
     tagline: "Fondasi karakter sejak usia dini",
-    desc: "TK Islam Terpadu LPIH Malinau hadir sebagai tempat pertama anak mengenal dunia dengan penuh kasih, bermain yang bermakna, dan nilai-nilai Islam yang ditanamkan secara alami dalam keseharian.",
-    content: `<p>TK Islam Terpadu adalah jenjang pertama dalam ekosistem pendidikan Yayasan LPIH Malinau. Kami percaya bahwa usia 4–6 tahun adalah masa emas pembentukan karakter, kebiasaan, dan rasa ingin tahu anak.</p><p>Dengan pendekatan <em>play-based learning</em> yang berlandaskan nilai-nilai Islam, setiap anak didampingi untuk tumbuh dengan percaya diri, mandiri, dan berhati mulia. Guru-guru kami terlatih secara khusus dalam pendidikan anak usia dini berbasis Islam terpadu.</p><h3>Program Unggulan</h3><ul><li>Pengenalan Al-Quran & hafalan surah pendek</li><li>Pembiasaan doa harian & adab islami</li><li>Sentra bermain edukatif</li><li>Stimulasi motorik & kognitif</li><li>Komunikasi aktif dengan orang tua</li></ul>`,
-    phone: "6281234567890",
     accentColor: "emerald",
   },
-  {
+  sch2: {
     slug: "sd-integral-malinau",
-    level: "SD",
-    name: "SD Integral Malinau",
     tagline: "Full day school berbasis Islam terpadu",
-    desc: "SD Integral Malinau menggabungkan kurikulum nasional dengan muatan Islam secara menyeluruh. Program tahfidz, sains, dan pembentukan akhlak berjalan beriringan dalam satu sistem pendidikan yang solid.",
-    content: `<p>SD Integral Malinau adalah sekolah dasar unggulan di bawah naungan Yayasan LPIH Malinau. Berdiri sejak 2008, kami telah meluluskan ratusan siswa yang tidak hanya berprestasi akademik, tetapi juga kuat dalam iman dan akhlak.</p><p>Sistem <em>full day school</em> kami dirancang agar siswa mendapatkan pengalaman belajar yang komprehensif — dari pelajaran umum, agama, hingga tahfidz Al-Quran — dalam lingkungan yang aman dan islami.</p><h3>Program Unggulan</h3><ul><li>Tahfidz Al-Quran (target 2 juz selama SD)</li><li>Kurikulum Merdeka terintegrasi Islam</li><li>Sains & matematika berbasis proyek</li><li>Bahasa Arab & Inggris</li><li>Ekstrakurikuler: pramuka, seni, olahraga</li></ul>`,
-    phone: "6281234567891",
     accentColor: "sky",
   },
-  {
+  sch3: {
     slug: "smp-it-al-hikmah",
-    level: "SMP",
-    name: "SMP IT Al-Hikmah",
     tagline: "Tahfidz intensif & prestasi akademik",
-    desc: "SMP IT Al-Hikmah mempersiapkan siswa memasuki fase remaja dengan bekal iman yang kuat, hafalan Quran yang mantap, dan kemampuan akademik yang kompetitif di tingkat kabupaten hingga nasional.",
-    content: `<p>SMP IT Al-Hikmah adalah jenjang menengah pertama yang dirancang untuk menjawab tantangan terbesar masa remaja: membangun identitas diri yang kuat berlandaskan Islam di tengah arus informasi yang deras.</p><p>Dengan program tahfidz intensif, pembinaan olimpiade sains, dan kegiatan kepemimpinan Islam, siswa kami tumbuh menjadi remaja yang percaya diri, berkarakter, dan siap menghadapi tantangan jenjang berikutnya.</p><h3>Program Unggulan</h3><ul><li>Tahfidz intensif (target 5 juz selama SMP)</li><li>Bimbingan olimpiade sains & matematika</li><li>Leadership camp & outbound islami</li><li>Bahasa Arab komunikatif</li><li>Program mentoring siswa berprestasi</li></ul>`,
-    phone: "6281234567892",
     accentColor: "amber",
   },
-  {
+  sch4: {
     slug: "sma-it-malinau",
-    level: "SMA",
-    name: "SMA IT Malinau",
     tagline: "Menuju perguruan tinggi terbaik",
-    desc: "SMA IT Malinau menjadi jembatan antara pendidikan Islam terpadu dan dunia perguruan tinggi. Dengan jurusan IPA dan IPS, program tahfidz, dan bimbingan SNBP/SNBT, kami membekali siswa untuk masa depan terbaik mereka.",
-    content: `<p>SMA IT Malinau adalah puncak perjalanan pendidikan di Yayasan LPIH Malinau. Di sini, siswa dipersiapkan secara serius untuk melanjutkan ke perguruan tinggi terbaik Indonesia, dengan fondasi iman dan akhlak yang telah dibangun sejak dini.</p><p>Program kami dirancang agar siswa mampu bersaing di SNBP, SNBT, maupun jalur mandiri, sekaligus menyelesaikan target tahfidz yang menjadi kebanggaan mereka dan keluarga.</p><h3>Program Unggulan</h3><ul><li>Jurusan IPA & IPS</li><li>Tahfidz (target 10 juz selama SMA)</li><li>Bimbingan intensif SNBP & SNBT</li><li>Try out berkala & analisis soal</li><li>Kunjungan kampus & career mentoring</li></ul>`,
-    phone: "6281234567893",
     accentColor: "violet",
   },
-];
+};
+
+// ── Gabungkan data DB + UI config menjadi shape yg dipakai komponen ────────────
+// Field dari DB (seedData): id, nama, jenjang, deskripsi, no_admin_wa, logo, foto
+function mergeSekolah(dbList) {
+  return dbList
+    .map((s) => {
+      const ui = SCHOOL_UI_CONFIG[s.id] || {};
+      return {
+        id: s.id,
+        slug: ui.slug || s.id,
+        level: s.jenjang,
+        name: s.nama,
+        tagline: ui.tagline || s.jenjang,
+        // deskripsi singkat untuk kartu — ambil dari DB, strip HTML, 200 char
+        desc: s.deskripsi
+          ? s.deskripsi.replace(/<[^>]*>/g, "").slice(0, 200)
+          : "",
+        // konten lengkap untuk halaman detail — gunakan deskripsi DB apa adanya
+        content: s.deskripsi || "",
+        phone: s.no_admin_wa || "",
+        accentColor: ui.accentColor || "emerald",
+      };
+    })
+    // Urutkan TK → SD → SMP → SMA
+    .sort((a, b) => {
+      const ORDER = { TK: 0, SD: 1, SMP: 2, SMA: 3 };
+      return (ORDER[a.level] ?? 99) - (ORDER[b.level] ?? 99);
+    });
+}
 
 const ACCENT = {
   emerald: {
@@ -95,6 +107,13 @@ function RichContent({ html }) {
 // ══════════════════════════════════════════════════════════════════════════════
 function SekolahIndex() {
   const navigate = useNavigate();
+  const db = useDB();
+  const [schools, setSchools] = useState([]);
+
+  useEffect(() => {
+    const dbList = db.getAll("sekolah");
+    setSchools(mergeSekolah(dbList));
+  }, []);
 
   return (
     <div className="min-h-screen bg-white font-sans antialiased">
@@ -136,8 +155,22 @@ function SekolahIndex() {
       {/* ── GRID SEKOLAH ── */}
       <section className="py-20 md:py-28">
         <div className="max-w-6xl mx-auto px-6">
+
+          {/* blank state */}
+          {schools.length === 0 && (
+            <div className="py-24 text-center">
+              <div className="w-16 h-16 rounded-2xl bg-stone-50 border border-stone-100 flex items-center justify-center mx-auto mb-5">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5">
+                  <path d="M12 3L2 9l10 6 10-6-10-6z" /><path d="M2 17l10 6 10-6" /><path d="M2 13l10 6 10-6" />
+                </svg>
+              </div>
+              <p className="font-serif text-2xl font-bold text-stone-300 mb-2">Belum ada data sekolah</p>
+              <p className="text-sm text-stone-400">Data sekolah akan ditampilkan setelah admin menambahkannya.</p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {SCHOOLS.map((s) => {
+            {schools.map((s) => {
               const c = ACCENT[s.accentColor];
               return (
                 <div
@@ -203,9 +236,37 @@ function SekolahIndex() {
 // ══════════════════════════════════════════════════════════════════════════════
 function SekolahDetail({ slug }) {
   const navigate = useNavigate();
-  const school = SCHOOLS.find((s) => s.slug === slug) || SCHOOLS[0];
+  const db = useDB();
+  const [schools, setSchools] = useState([]);
+
+  useEffect(() => {
+    const dbList = db.getAll("sekolah");
+    setSchools(mergeSekolah(dbList));
+  }, []);
+
+  const school = schools.find((s) => s.slug === slug) || schools[0];
+
+  // Belum ada data / masih loading
+  if (schools.length === 0) return null;
+
+  // Sekolah tidak ditemukan
+  if (!school) {
+    return (
+      <div className="min-h-screen bg-white font-sans antialiased">
+        <Navbar activePage="sekolah" />
+        <div className="max-w-3xl mx-auto px-6 py-32 text-center">
+          <p className="font-serif text-3xl font-bold text-stone-300 mb-3">Sekolah tidak ditemukan</p>
+          <Link to="/sekolah" className="inline-flex items-center gap-2 bg-emerald-900 text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:bg-emerald-800 transition-colors">
+            ← Kembali ke Daftar Sekolah
+          </Link>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
   const c = ACCENT[school.accentColor];
-  const otherSchools = SCHOOLS.filter((s) => s.slug !== slug);
+  const otherSchools = schools.filter((s) => s.slug !== slug);
 
   return (
     <div className="min-h-screen bg-white font-sans antialiased">

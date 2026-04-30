@@ -4,122 +4,19 @@ import Navbar from "../../components/shared/Navbar";
 import Footer from "../../components/shared/Footer";
 import useDB from "../../hooks/useDB";
 
-// ── Fallback data (ditampilkan jika DB masih kosong) ─────────────────────────
-const ARTICLES_FALLBACK = [
-  {
-    slug: "ppdb-2026-2027-resmi-dibuka",
-    cat: "Pengumuman",
-    title: "PPDB Tahun Ajaran 2026/2027 Resmi Dibuka untuk Semua Jenjang",
-    date: "23 Apr 2026",
-    author: "Admin Yayasan",
-    tags: ["ppdb", "pendaftaran", "informasi"],
-    excerpt: "Yayasan LPIH Malinau mengumumkan pembukaan resmi PPDB untuk tahun ajaran 2026/2027. Pendaftaran dibuka mulai 1 April hingga 30 Juni 2026 untuk semua jenjang dari TK hingga SMA.",
-    content: `<p>Yayasan LPIH Malinau dengan bangga mengumumkan pembukaan resmi Penerimaan Peserta Didik Baru (PPDB) untuk tahun ajaran 2026/2027.</p><h3>Jadwal Pendaftaran</h3><p>Pendaftaran dibuka mulai <strong>1 April 2026</strong> hingga <strong>30 Juni 2026</strong>.</p><h3>Dokumen yang Diperlukan</h3><ul><li>Akta kelahiran (fotokopi)</li><li>Kartu keluarga (fotokopi)</li><li>Rapor atau ijazah jenjang sebelumnya</li><li>Pas foto terbaru 3×4 (2 lembar)</li></ul>`,
-  },
-  {
-    slug: "olimpiade-sains-3-siswa-juara",
-    cat: "Prestasi",
-    title: "3 Siswa SMP IT Al-Hikmah Raih Juara di Olimpiade Sains Kabupaten",
-    date: "10 Apr 2026",
-    author: "Tim Humas",
-    tags: ["prestasi", "olimpiade", "sains", "smp"],
-    excerpt: "Tiga siswa SMP IT Al-Hikmah berhasil menorehkan prestasi membanggakan di ajang Olimpiade Sains Kabupaten Malinau tahun 2026.",
-    content: `<p>Kebanggaan kembali hadir dari SMP IT Al-Hikmah.</p><h3>Perjalanan Panjang Menuju Juara</h3><p>Mereka berlatih setiap hari setelah shalat Ashar, menggabungkan semangat belajar dengan nilai-nilai keislaman.</p>`,
-  },
-  {
-    slug: "wisuda-tahfidz-angkatan-8",
-    cat: "Kegiatan",
-    title: "Wisuda Tahfidz Angkatan ke-8 Dihadiri 300 Wali Murid",
-    date: "5 Mar 2026",
-    author: "Tim Humas",
-    tags: ["tahfidz", "wisuda", "quran"],
-    excerpt: "Prosesi wisuda tahfidz Al-Quran angkatan ke-8 berlangsung khidmat dan penuh haru. Sebanyak 47 siswa berhasil menuntaskan target hafalan.",
-    content: `<p>Suasana haru dan bangga menyelimuti Aula Yayasan LPIH Malinau. Sebanyak 47 siswa dari jenjang SD, SMP, dan SMA resmi diwisuda sebagai hafidz dan hafidzah Al-Quran angkatan ke-8.</p>`,
-  },
-  {
-    slug: "kurikulum-baru-semester-genap",
-    cat: "Akademik",
-    title: "Kurikulum Baru Diterapkan Mulai Semester Genap 2026",
-    date: "20 Feb 2026",
-    author: "Bagian Akademik",
-    tags: ["kurikulum", "akademik"],
-    excerpt: "Yayasan LPIH Malinau resmi menerapkan pembaruan kurikulum pada semester genap 2026 yang menyentuh metode pembelajaran dan integrasi nilai Islam.",
-    content: `<p>Memasuki semester genap tahun ajaran 2025/2026, Yayasan LPIH Malinau secara resmi meluncurkan pembaruan kurikulum yang telah dipersiapkan selama satu tahun penuh.</p>`,
-  },
-  {
-    slug: "alumni-masuk-ptn-2026",
-    cat: "Prestasi",
-    title: "Alumni SMA IT Berhasil Masuk 5 PTN Terkemuka Indonesia",
-    date: "1 Feb 2026",
-    author: "Tim Humas",
-    tags: ["prestasi", "alumni", "ptn"],
-    excerpt: "Angkatan 2025 SMA IT Malinau mencatat rekor baru dengan 85% lulusan berhasil diterima di perguruan tinggi negeri terkemuka.",
-    content: `<p>Tahun 2026 membawa kabar membanggakan dari para alumni SMA IT Malinau angkatan 2025. Sebanyak 85% lulusan berhasil diterima di PTN terkemuka di seluruh Indonesia.</p>`,
-  },
-  {
-    slug: "tips-belajar-anak-di-rumah",
-    cat: "Tips Belajar",
-    title: "5 Cara Efektif Mendampingi Anak Belajar di Rumah",
-    date: "15 Jan 2026",
-    author: "Tim Psikologi",
-    tags: ["tips", "belajar", "parenting"],
-    excerpt: "Peran aktif orang tua dalam mendampingi belajar anak di rumah terbukti meningkatkan prestasi akademik secara signifikan.",
-    content: `<p>Mendampingi anak belajar di rumah bukan sekadar duduk di sampingnya saat mengerjakan PR.</p><h3>1. Buat Jadwal Belajar yang Konsisten</h3><p>Anak-anak berkembang dengan rutinitas yang terprediksi.</p>`,
-  },
-  {
-    slug: "karakter-islami-anak-usia-dini",
-    cat: "Parenting",
-    title: "Membangun Karakter Islami Anak Sejak Usia Dini",
-    date: "8 Jan 2026",
-    author: "Ustadz Ahmad Fauzi",
-    tags: ["parenting", "karakter", "islami"],
-    excerpt: "Usia 0–7 tahun adalah masa emas pembentukan karakter. Inilah waktu terbaik menanamkan adab dan nilai-nilai yang menjadi fondasi sepanjang hidup.",
-    content: `<p>Rasulullah SAW bersabda, <em>"Setiap anak dilahirkan dalam keadaan fitrah."</em></p>`,
-  },
-  {
-    slug: "jadwal-semester-genap-2026",
-    cat: "Kalender",
-    title: "Jadwal Kegiatan Semester Genap 2025/2026 Telah Dirilis",
-    date: "3 Jan 2026",
-    author: "Admin Yayasan",
-    tags: ["jadwal", "kalender", "akademik"],
-    excerpt: "Kalender akademik resmi semester genap tahun ajaran 2025/2026 kini telah tersedia.",
-    content: `<p>Yayasan LPIH Malinau dengan senang hati menyampaikan bahwa kalender akademik resmi telah diterbitkan.</p>`,
-  },
-  {
-    slug: "fasilitas-lab-baru-sd-integral",
-    cat: "Fasilitas",
-    title: "SD Integral Malinau Resmikan Laboratorium Sains Baru",
-    date: "20 Des 2025",
-    author: "Tim Humas",
-    tags: ["fasilitas", "laboratorium", "sd"],
-    excerpt: "SD Integral Malinau kini memiliki laboratorium sains yang modern dan lengkap untuk mendukung pembelajaran berbasis eksperimen.",
-    content: `<p>Sebuah tonggak baru dalam perjalanan SD Integral Malinau. Laboratorium sains baru resmi dibuka oleh Ketua Yayasan.</p>`,
-  },
-  {
-    slug: "pekan-olahraga-yayasan-2025",
-    cat: "Kegiatan",
-    title: "Pekan Olahraga Yayasan LPIH 2025 Berlangsung Meriah",
-    date: "10 Des 2025",
-    author: "Tim Humas",
-    tags: ["olahraga", "kegiatan", "lomba"],
-    excerpt: "Pekan Olahraga tahunan Yayasan LPIH Malinau kembali digelar. Ratusan siswa dari empat unit sekolah bertanding dalam berbagai cabang.",
-    content: `<p>Selama tiga hari penuh kawasan yayasan dipenuhi semangat sportivitas yang tinggi.</p>`,
-  },
-];
-
+// ── Konstanta ─────────────────────────────────────────────────────────────────
 const PER_PAGE = 9;
 
 const CAT_META = {
-  Pengumuman: { bg: "bg-emerald-100", text: "text-emerald-800", dot: "bg-emerald-500" },
-  Prestasi:   { bg: "bg-amber-100",   text: "text-amber-800",   dot: "bg-amber-500" },
-  Kegiatan:   { bg: "bg-sky-100",     text: "text-sky-800",     dot: "bg-sky-500" },
-  Akademik:   { bg: "bg-violet-100",  text: "text-violet-800",  dot: "bg-violet-500" },
-  "Tips Belajar": { bg: "bg-teal-100", text: "text-teal-800",   dot: "bg-teal-500" },
-  Parenting:  { bg: "bg-rose-100",    text: "text-rose-800",    dot: "bg-rose-500" },
-  Kalender:   { bg: "bg-orange-100",  text: "text-orange-800",  dot: "bg-orange-500" },
-  Fasilitas:  { bg: "bg-cyan-100",    text: "text-cyan-800",    dot: "bg-cyan-500" },
-  Opini:      { bg: "bg-stone-100",   text: "text-stone-700",   dot: "bg-stone-400" },
+  Pengumuman:    { bg: "bg-emerald-100", text: "text-emerald-800", dot: "bg-emerald-500" },
+  Prestasi:      { bg: "bg-amber-100",   text: "text-amber-800",   dot: "bg-amber-500" },
+  Kegiatan:      { bg: "bg-sky-100",     text: "text-sky-800",     dot: "bg-sky-500" },
+  Akademik:      { bg: "bg-violet-100",  text: "text-violet-800",  dot: "bg-violet-500" },
+  "Tips Belajar":{ bg: "bg-teal-100",    text: "text-teal-800",    dot: "bg-teal-500" },
+  Parenting:     { bg: "bg-rose-100",    text: "text-rose-800",    dot: "bg-rose-500" },
+  Kalender:      { bg: "bg-orange-100",  text: "text-orange-800",  dot: "bg-orange-500" },
+  Fasilitas:     { bg: "bg-cyan-100",    text: "text-cyan-800",    dot: "bg-cyan-500" },
+  Opini:         { bg: "bg-stone-100",   text: "text-stone-700",   dot: "bg-stone-400" },
 };
 const catMeta = (cat) => CAT_META[cat] || { bg: "bg-stone-100", text: "text-stone-700", dot: "bg-stone-400" };
 
@@ -134,7 +31,31 @@ const IMG_PALETTES = [
 ];
 const imgPalette = (i) => IMG_PALETTES[i % IMG_PALETTES.length];
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+// ── Helper: normalise artikel dari DB ke shape UI ─────────────────────────────
+// Single source of truth: data dari seedData.js / DB
+// Field DB: id, slug, tag (string), judul, konten_wysiwyg, kategori, author, tanggal, published
+function normalizeArtikel(a, index) {
+  return {
+    slug: a.slug || `artikel-${a.id}`,
+    cat: a.kategori || "Artikel",
+    title: a.judul || "",
+    date: a.tanggal || "",
+    author: a.author || "Admin",
+    // DB menyimpan tag sebagai string tunggal → ubah ke array agar UI konsisten
+    tags: Array.isArray(a.tags)
+      ? a.tags
+      : a.tag
+        ? [a.tag]
+        : [],
+    excerpt:
+      a.ringkasan ||
+      (a.konten_wysiwyg || "").replace(/<[^>]*>/g, "").slice(0, 200),
+    content: a.konten_wysiwyg || "",
+    _idx: index,
+  };
+}
+
+// ── Sub-components ─────────────────────────────────────────────────────────────
 
 function CatBadge({ cat, size = "sm" }) {
   const m = catMeta(cat);
@@ -188,52 +109,46 @@ function Pagination({ current, total, onChange }) {
   );
 }
 
-// ── Helper: normalise artikel dari DB ke shape yang dipakai UI ────────────────
-function normalizeArtikel(a, index) {
-  return {
-    slug: a.slug || `artikel-${a.id}`,
-    cat: a.kategori || "Artikel",
-    title: a.judul || a.title || "",
-    date: a.tanggal || a.date || "",
-    author: a.penulis || a.author || "Admin",
-    tags: a.tags || (a.tag ? [a.tag] : []),
-    excerpt: a.ringkasan || a.excerpt || (a.konten_wysiwyg || a.konten || a.content || "").replace(/<[^>]*>/g, "").slice(0, 200),
-    content: a.konten_wysiwyg || a.konten || a.content || "",
-    _idx: index,
-  };
-}
-
 // ══════════════════════════════════════════════════════════════════════════════
-// BLOG INDEX
+// BLOG INDEX  (/blog  atau  /blog/tag/:tag)
 // ══════════════════════════════════════════════════════════════════════════════
-function BlogIndex() {
+function BlogIndex({ filterTag = "" }) {
   const navigate = useNavigate();
   const db = useDB();
 
   const [page, setPage] = useState(1);
+  const [articles, setArticles] = useState([]);
+
+  // activeTag diambil dari prop filterTag (route /blog/tag/:tag)
+  // atau dari hash URL (#nama-tag) untuk kompatibilitas link lama
   const [activeTag, setActiveTag] = useState(() => {
+    if (filterTag) return filterTag;
     if (typeof window !== "undefined") {
-      return window.location.hash.replace("#", "").trim() || "";
+      return window.location.hash.replace("#", "").trim();
     }
     return "";
   });
-  const [articles, setArticles] = useState([]);
+
+  // Sinkronkan activeTag jika filterTag dari route berubah
+  useEffect(() => {
+    setActiveTag(filterTag || window.location.hash.replace("#", "").trim());
+    setPage(1);
+  }, [filterTag]);
 
   useEffect(() => {
     const dbArtikel = db.getAll("artikel");
-    const published = dbArtikel.filter((a) => !a.status || a.status === "published");
-    if (published.length > 0) {
-      const sorted = published
-        .sort((a, b) => new Date(b.tanggal || b.created_at || 0) - new Date(a.tanggal || a.created_at || 0))
-        .map(normalizeArtikel);
-      setArticles(sorted);
-    } else {
-      setArticles(ARTICLES_FALLBACK);
-    }
+    const published = dbArtikel.filter(
+      (a) => a.published === true || a.published === 1 || a.status === "published"
+    );
+    const sorted = published
+      .sort((a, b) => new Date(b.tanggal || b.created_at || 0) - new Date(a.tanggal || a.created_at || 0))
+      .map(normalizeArtikel);
+    setArticles(sorted);
   }, []);
 
-  // Sync hash URL → activeTag saat hash berubah (back/forward)
+  // Sync hash URL → activeTag saat hash berubah (back/forward, tanpa filterTag)
   useEffect(() => {
+    if (filterTag) return; // jika pakai route /blog/tag/:tag, abaikan hash
     const onHashChange = () => {
       const tag = window.location.hash.replace("#", "").trim();
       setActiveTag(tag);
@@ -241,7 +156,7 @@ function BlogIndex() {
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
+  }, [filterTag]);
 
   const filteredArticles = activeTag
     ? articles.filter((a) => a.tags && a.tags.includes(activeTag))
@@ -259,10 +174,11 @@ function BlogIndex() {
   }
 
   function handleTagClick(tag) {
-    setActiveTag(tag);
-    setPage(1);
-    window.history.replaceState(null, "", tag ? `#${tag}` : window.location.pathname);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (tag) {
+      navigate(`/blog/tag/${tag}`);
+    } else {
+      navigate("/blog");
+    }
   }
 
   return (
@@ -286,7 +202,15 @@ function BlogIndex() {
           <div className="flex items-center gap-2 text-xs text-stone-400 mb-8">
             <Link to="/" className="hover:text-stone-600 transition-colors">Beranda</Link>
             <span className="text-stone-200">/</span>
-            <span className="text-stone-600">Blog & Berita</span>
+            {activeTag ? (
+              <>
+                <Link to="/blog" className="hover:text-stone-600 transition-colors">Blog & Berita</Link>
+                <span className="text-stone-200">/</span>
+                <span className="text-stone-600">#{activeTag}</span>
+              </>
+            ) : (
+              <span className="text-stone-600">Blog & Berita</span>
+            )}
           </div>
 
           {/* Tag filter indicator */}
@@ -295,8 +219,11 @@ function BlogIndex() {
               <span className="text-sm text-stone-500">Menampilkan artikel dengan tag:</span>
               <span className="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold px-3 py-1 rounded-full">
                 #{activeTag}
-                <button onClick={() => handleTagClick("")}
-                  className="text-emerald-500 hover:text-emerald-900 transition-colors font-bold leading-none" title="Hapus filter">
+                <button
+                  onClick={() => handleTagClick("")}
+                  className="text-emerald-500 hover:text-emerald-900 transition-colors font-bold leading-none"
+                  title="Hapus filter"
+                >
                   ×
                 </button>
               </span>
@@ -325,8 +252,23 @@ function BlogIndex() {
       </div>
 
       <div className="max-w-6xl mx-auto px-6">
-        {/* ── BLANK STATE ── */}
-        {filteredArticles.length === 0 && (
+
+        {/* ── BLANK STATE — DB kosong ── */}
+        {articles.length === 0 && (
+          <div className="py-24 text-center">
+            <div className="w-16 h-16 rounded-2xl bg-stone-50 border border-stone-100 flex items-center justify-center mx-auto mb-5">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5">
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+            </div>
+            <p className="font-serif text-2xl font-bold text-stone-300 mb-2">Belum ada artikel</p>
+            <p className="text-sm text-stone-400">Artikel yang dipublikasikan akan muncul di sini.</p>
+          </div>
+        )}
+
+        {/* ── BLANK STATE — tag tidak ada artikel ── */}
+        {articles.length > 0 && filteredArticles.length === 0 && (
           <div className="py-24 text-center">
             <div className="w-16 h-16 rounded-2xl bg-stone-50 border border-stone-100 flex items-center justify-center mx-auto mb-5">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5">
@@ -337,8 +279,10 @@ function BlogIndex() {
             <p className="text-sm text-stone-400 mb-6">
               Tidak ada artikel yang memiliki tag <strong className="text-stone-500">#{activeTag}</strong> saat ini.
             </p>
-            <button onClick={() => handleTagClick("")}
-              className="inline-flex items-center gap-2 bg-emerald-900 text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:bg-emerald-800 transition-colors">
+            <button
+              onClick={() => handleTagClick("")}
+              className="inline-flex items-center gap-2 bg-emerald-900 text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:bg-emerald-800 transition-colors"
+            >
               ← Lihat semua artikel
             </button>
           </div>
@@ -346,8 +290,10 @@ function BlogIndex() {
 
         {/* ── HERO ARTIKEL ── */}
         {hero && (
-          <div onClick={() => navigate(`/blog/${hero.slug}`)}
-            className="group cursor-pointer py-12 md:py-16 border-b border-stone-100">
+          <div
+            onClick={() => navigate(`/blog/${hero.slug}`)}
+            className="group cursor-pointer py-12 md:py-16 border-b border-stone-100"
+          >
             <div className="grid md:grid-cols-[1fr_1.15fr] gap-8 md:gap-14 items-center">
               <div className="order-2 md:order-1 flex flex-col gap-5">
                 <div className="flex items-center gap-3">
@@ -400,8 +346,11 @@ function BlogIndex() {
                 const imgH = i % 3 === 0 ? "h-44" : i % 3 === 1 ? "h-52" : "h-40";
                 const headingSize = i % 3 === 1 ? "text-lg" : "text-base";
                 return (
-                  <div key={a.slug} onClick={() => navigate(`/blog/${a.slug}`)}
-                    className="group cursor-pointer flex flex-col gap-4">
+                  <div
+                    key={a.slug}
+                    onClick={() => navigate(`/blog/${a.slug}`)}
+                    className="group cursor-pointer flex flex-col gap-4"
+                  >
                     <div className="relative overflow-hidden rounded-xl">
                       <ImgPlaceholder idx={artIdx} className={`w-full ${imgH} transition-transform duration-500 group-hover:scale-105`} />
                       <div className="absolute top-3 left-3">
@@ -441,36 +390,55 @@ function BlogIndex() {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// BLOG DETAIL
+// BLOG DETAIL  (/blog/:slug)
 // ══════════════════════════════════════════════════════════════════════════════
 function BlogDetail({ slug }) {
   const navigate = useNavigate();
   const db = useDB();
   const [articles, setArticles] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const dbArtikel = db.getAll("artikel");
-    const published = dbArtikel.filter((a) => !a.status || a.status === "published");
-    if (published.length > 0) {
-      setArticles(published.map(normalizeArtikel));
-    } else {
-      setArticles(ARTICLES_FALLBACK);
-    }
-  }, []);
+    const published = dbArtikel.filter(
+      (a) => a.published === true || a.published === 1 || a.status === "published"
+    );
+    setArticles(
+      published
+        .sort((a, b) => new Date(b.tanggal || b.created_at || 0) - new Date(a.tanggal || a.created_at || 0))
+        .map(normalizeArtikel)
+    );
+    setLoading(false);
+  }, [slug]);
 
   const artIdx = articles.findIndex((a) => a.slug === slug);
-  const article = artIdx >= 0 ? articles[artIdx] : ARTICLES_FALLBACK.find((a) => a.slug === slug) || ARTICLES_FALLBACK[0];
-  const displayIdx = artIdx >= 0 ? artIdx : 0;
+  const article = artIdx >= 0 ? articles[artIdx] : null;
+
+  // Artikel tidak ditemukan & bukan sedang loading
+  if (!loading && !article) {
+    return (
+      <div className="min-h-screen bg-white font-sans antialiased">
+        <Navbar activePage="blog" />
+        <div className="max-w-3xl mx-auto px-6 py-32 text-center">
+          <p className="font-serif text-3xl font-bold text-stone-300 mb-3">Artikel tidak ditemukan</p>
+          <p className="text-sm text-stone-400 mb-8">Artikel ini mungkin sudah dihapus atau belum dipublikasikan.</p>
+          <Link to="/blog" className="inline-flex items-center gap-2 bg-emerald-900 text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:bg-emerald-800 transition-colors">
+            ← Kembali ke Blog
+          </Link>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (loading || !article) return null;
 
   const sameCat = articles.filter((a) => a.slug !== slug && a.cat === article.cat);
   const others  = articles.filter((a) => a.slug !== slug && a.cat !== article.cat);
   const related = [...sameCat, ...others].slice(0, 3);
 
   function handleTagClick(tag) {
-    // Kembali ke index dengan hash tag — sama seperti perilaku asli
-    window.history.replaceState(null, "", `#${tag}`);
-    navigate("/blog");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigate(`/blog/tag/${tag}`);
   }
 
   return (
@@ -487,9 +455,9 @@ function BlogDetail({ slug }) {
 
       <Navbar activePage="blog" />
 
-      {/* ── HERO FULL-WIDTH ── */}
+      {/* ── HERO ── */}
       <div className="relative w-full h-64 md:h-96 overflow-hidden">
-        <ImgPlaceholder idx={displayIdx} className="w-full h-full" />
+        <ImgPlaceholder idx={artIdx} className="w-full h-full" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
         <div className="absolute top-6 left-6">
           <CatBadge cat={article.cat} size="md" />
@@ -499,6 +467,7 @@ function BlogDetail({ slug }) {
       {/* ── CONTENT ── */}
       <div className="max-w-6xl mx-auto px-6 py-10 md:py-14">
         <div className="grid md:grid-cols-[1fr_280px] gap-12 md:gap-16 items-start">
+
           {/* artikel */}
           <article>
             <div className="flex items-center gap-2 text-xs text-stone-400 mb-8">
@@ -544,8 +513,11 @@ function BlogDetail({ slug }) {
                 <p className="text-xs font-semibold tracking-widest uppercase text-stone-300 mb-4">Tag</p>
                 <div className="flex flex-wrap gap-2">
                   {article.tags.map((tag) => (
-                    <button key={tag} onClick={() => handleTagClick(tag)}
-                      className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 hover:border-emerald-200 px-3 py-1.5 rounded-full transition-all">
+                    <button
+                      key={tag}
+                      onClick={() => handleTagClick(tag)}
+                      className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 hover:border-emerald-200 px-3 py-1.5 rounded-full transition-all"
+                    >
                       <span className="text-emerald-400 font-bold">#</span>
                       {tag}
                     </button>
@@ -567,27 +539,32 @@ function BlogDetail({ slug }) {
 
           {/* sidebar */}
           <aside className="space-y-10 md:sticky md:top-24">
-            <div>
-              <p className="text-xs font-bold tracking-widest uppercase text-stone-300 mb-6">Baca Juga</p>
-              <div className="flex flex-col">
-                {related.map((a, i) => {
-                  const rIdx = articles.findIndex((x) => x.slug === a.slug);
-                  return (
-                    <div key={a.slug} onClick={() => navigate(`/blog/${a.slug}`)}
-                      className={`group cursor-pointer flex gap-4 py-4 ${i < related.length - 1 ? "border-b border-stone-100" : ""}`}>
-                      <ImgPlaceholder idx={rIdx >= 0 ? rIdx : i} className="w-16 h-16 rounded-xl flex-shrink-0" />
-                      <div className="min-w-0">
-                        <CatBadge cat={a.cat} />
-                        <h4 className="text-sm font-semibold text-stone-900 leading-snug mt-1.5 line-clamp-2 group-hover:text-emerald-800 transition-colors">
-                          {a.title}
-                        </h4>
-                        <p className="text-xs text-stone-400 mt-1">{a.date}</p>
+            {related.length > 0 && (
+              <div>
+                <p className="text-xs font-bold tracking-widest uppercase text-stone-300 mb-6">Baca Juga</p>
+                <div className="flex flex-col">
+                  {related.map((a, i) => {
+                    const rIdx = articles.findIndex((x) => x.slug === a.slug);
+                    return (
+                      <div
+                        key={a.slug}
+                        onClick={() => navigate(`/blog/${a.slug}`)}
+                        className={`group cursor-pointer flex gap-4 py-4 ${i < related.length - 1 ? "border-b border-stone-100" : ""}`}
+                      >
+                        <ImgPlaceholder idx={rIdx >= 0 ? rIdx : i} className="w-16 h-16 rounded-xl flex-shrink-0" />
+                        <div className="min-w-0">
+                          <CatBadge cat={a.cat} />
+                          <h4 className="text-sm font-semibold text-stone-900 leading-snug mt-1.5 line-clamp-2 group-hover:text-emerald-800 transition-colors">
+                            {a.title}
+                          </h4>
+                          <p className="text-xs text-stone-400 mt-1">{a.date}</p>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* CTA PPDB */}
             <div className="relative overflow-hidden rounded-2xl bg-emerald-950 p-6">
@@ -611,12 +588,14 @@ function BlogDetail({ slug }) {
   );
 }
 
-// ── Main export — routing via react-router useParams ─────────────────────────
+// ── Main export ───────────────────────────────────────────────────────────────
 export default function BlogPage() {
-  const { slug } = useParams();
+  const { slug, tag } = useParams();
 
-  if (slug) {
-    return <BlogDetail slug={slug} />;
-  }
+  // Route /blog/tag/:tag
+  if (tag) return <BlogIndex filterTag={tag} />;
+  // Route /blog/:slug
+  if (slug) return <BlogDetail slug={slug} />;
+  // Route /blog
   return <BlogIndex />;
 }

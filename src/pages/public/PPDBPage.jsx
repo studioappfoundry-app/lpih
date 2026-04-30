@@ -1,15 +1,23 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import useDB from "../../hooks/useDB";
 import Navbar from "../../components/shared/Navbar";
 import Footer from "../../components/shared/Footer";
 
-// ── Sekolah data (sesuai blueprint LPIH) ──────────────────────────────────────
-const SEKOLAH_LIST = [
-  { id: "sch1", nama: "TK Islam Terpadu Al-Hikmah", jenjang: "TK" },
-  { id: "sch2", nama: "SD Integral Malinau",         jenjang: "SD" },
-  { id: "sch3", nama: "SMP IT Al-Hikmah",            jenjang: "SMP" },
-  { id: "sch4", nama: "SMA IT Malinau",              jenjang: "SMA" },
-];
+// sekolahList tidak lagi statis — diambil dari DB (seedData.js) via useDB
+// Gunakan hook useSekolahList() di setiap komponen yang butuh data ini
+function useSekolahList() {
+  const db = useDB();
+  const [list, setList] = useState([]);
+  useEffect(() => {
+    const raw = db.getAll("sekolah");
+    const sorted = raw.sort((a, b) => {
+      const ORDER = { TK: 0, SD: 1, SMP: 2, SMA: 3 };
+      return (ORDER[a.jenjang] ?? 99) - (ORDER[b.jenjang] ?? 99);
+    });
+    setList(sorted);
+  }, []);
+  return list;
+}
 
 const PEKERJAAN_LIST = [
   "PNS / ASN", "TNI / Polri", "Karyawan Swasta", "Wiraswasta / Pedagang",
@@ -105,6 +113,7 @@ const STEPS_FORM = ["Data Siswa", "Data Orang Tua", "Pilihan Sekolah", "Konfirma
 
 function FormPendaftaran() {
   const db = useDB();
+  const sekolahList = useSekolahList();
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
   const [savedData, setSavedData] = useState(null);
@@ -122,7 +131,7 @@ function FormPendaftaran() {
     setErrors(e => ({ ...e, [key]: "" }));
   }
 
-  const filteredSekolah = SEKOLAH_LIST.filter(s => s.jenjang === form.jenjang);
+  const filteredSekolah = sekolahList.filter(s => s.jenjang === form.jenjang);
 
   function validate() {
     const errs = {};
@@ -177,7 +186,7 @@ function FormPendaftaran() {
     }} />;
   }
 
-  const namaSekolah = SEKOLAH_LIST.find(s => s.id === form.sekolah_id)?.nama || "-";
+  const namaSekolah = sekolahList.find(s => s.id === form.sekolah_id)?.nama || "-";
 
   return (
     <div>
@@ -299,7 +308,7 @@ function FormPendaftaran() {
           <FieldGroup label="Jenjang Pendidikan" required>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {JENJANG_ORDER.map(jj => {
-                const sekolahCount = SEKOLAH_LIST.filter(s => s.jenjang === jj).length;
+                const sekolahCount = sekolahList.filter(s => s.jenjang === jj).length;
                 const colorMap = { TK:"emerald", SD:"sky", SMP:"amber", SMA:"violet" };
                 const c = colorMap[jj] || "stone";
                 const active = form.jenjang === jj;
@@ -458,7 +467,8 @@ function FormPendaftaran() {
 
 // ── Success Screen ────────────────────────────────────────────────────────────
 function SuccessScreen({ data, onReset }) {
-  const namaSekolah = SEKOLAH_LIST.find(s => s.id === data.sekolah_id)?.nama || "-";
+  const sekolahList = useSekolahList();
+  const namaSekolah = sekolahList.find(s => s.id === data.sekolah_id)?.nama || "-";
   const printRef = useRef(null);
 
   function handleDownload() {
@@ -579,6 +589,7 @@ function SuccessScreen({ data, onReset }) {
 // ── TAB 2: CEK STATUS ─────────────────────────────────────────────────────────
 function CekStatus() {
   const db = useDB();
+  const sekolahList = useSekolahList();
   const [noWaInput, setNoWaInput] = useState("");
   const [results, setResults] = useState(null);
   const [searched, setSearched] = useState(false);
@@ -599,7 +610,7 @@ function CekStatus() {
   }
 
   function handleDownloadPDF(data) {
-    const namaSekolah = SEKOLAH_LIST.find(s => s.id === data.sekolah_id)?.nama || "-";
+    const namaSekolah = sekolahList.find(s => s.id === data.sekolah_id)?.nama || "-";
     const statusColor = { pending:"#854d0e", approved:"#065f46", rejected:"#991b1b" }[data.status] || "#854d0e";
     const statusBg = { pending:"#fef9c3", approved:"#ecfdf5", rejected:"#fef2f2" }[data.status] || "#fef9c3";
     const statusLabel = { pending:"⏳ Menunggu Verifikasi", approved:"✅ Diterima", rejected:"❌ Tidak Diterima" }[data.status] || "Menunggu";
@@ -710,7 +721,7 @@ function CekStatus() {
             </p>
             {results.map(d => {
               const sc = statusConfig[d.status] || statusConfig.pending;
-              const namaSekolah = SEKOLAH_LIST.find(s => s.id === d.sekolah_id)?.nama || "-";
+              const namaSekolah = sekolahList.find(s => s.id === d.sekolah_id)?.nama || "-";
               return (
                 <div key={d.id} className="bg-white border border-stone-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between px-5 py-4 border-b border-stone-50">

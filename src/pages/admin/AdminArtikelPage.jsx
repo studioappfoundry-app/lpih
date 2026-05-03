@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../components/admin/AdminLayout";
 import useAdminAuth from "../../hooks/useAdminAuth";
+import useBackupRestore from "../../hooks/useBackupRestore";
 import useDB from "../../hooks/useDB";
 import WysiwygEditor from "../../components/ui/WysiwygEditor";
 
@@ -619,7 +620,7 @@ const css = `
   .ad-sidebar { width: 224px; flex-shrink: 0; background: #fff; border-right: 1px solid #f3f4f6; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 40; transition: transform .24s ease, width .24s ease; }
   .ad-sidebar.col { width: 64px; }
   .ad-sidebar-ov { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 39; }
-  .ad-main { flex: 1; margin-left: 224px; display: flex; flex-direction: column; min-height: 100vh; transition: margin-left .24s ease; min-width: 0; overflow-x: hidden; }
+  .ad-main { flex: 1; min-width: 0; margin-left: 224px; display: flex; flex-direction: column; min-height: 100vh; transition: margin-left .24s ease; }
   .ad-main.col { margin-left: 64px; }
   @media (max-width: 1023px) and (min-width: 768px) {
     .ad-main { margin-left: 64px; } .ad-main.col { margin-left: 64px; } .ad-main.tab-exp { margin-left: 224px; }
@@ -678,7 +679,7 @@ const css = `
   @media (min-width: 768px) and (max-width: 1023px) { .ad-tab-btn { display: flex; } .ad-desk-btn { display: none; } }
   .badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 20px; font-size: .62rem; font-weight: 500; }
   .b-sa { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
-  .ad-page { padding: 26px 26px 56px; flex: 1; min-width: 0; overflow-x: hidden; }
+  .ad-page { padding: 26px 26px 56px; flex: 1; min-width: 0; }
   @media (max-width: 640px) { .ad-page { padding: 18px 14px 48px; } }
 
   /* ── ARTIKEL LIST PAGE ── */
@@ -1504,28 +1505,58 @@ function SplitButtonArtikel({ art, onEdit, onTogglePublished, onDelete }) {
   const ref = useRef(null);
   useEffect(() => {
     if (!open) return;
-    const fn = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', fn);
-    return () => document.removeEventListener('mousedown', fn);
+    const fn = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", fn);
+    return () => document.removeEventListener("mousedown", fn);
   }, [open]);
   const close = () => setOpen(false);
   return (
     <div className="split-btn-wrap" ref={ref}>
-      <button className="split-main" onClick={() => { close(); onEdit(art); }}>
+      <button
+        className="split-main"
+        onClick={() => {
+          close();
+          onEdit(art);
+        }}
+      >
         <Ic.edit /> Edit
       </button>
-      <button className={`split-caret ${open ? 'open' : ''}`} onClick={() => setOpen(o => !o)} title="Aksi lainnya">
+      <button
+        className={`split-caret ${open ? "open" : ""}`}
+        onClick={() => setOpen((o) => !o)}
+        title="Aksi lainnya"
+      >
         <Ic.chevron />
       </button>
       {open && (
         <div className="split-dropdown">
-          <button className="split-dd-item" onClick={() => { close(); onTogglePublished(art.id); }}>
-            {art.published
-              ? <><Ic.eye /> Jadikan Draft</>
-              : <><Ic.check /> Publikasikan</>}
+          <button
+            className="split-dd-item"
+            onClick={() => {
+              close();
+              onTogglePublished(art.id);
+            }}
+          >
+            {art.published ? (
+              <>
+                <Ic.eye /> Jadikan Draft
+              </>
+            ) : (
+              <>
+                <Ic.check /> Publikasikan
+              </>
+            )}
           </button>
           <div className="split-dd-div" />
-          <button className="split-dd-item danger" onClick={() => { close(); onDelete(art); }}>
+          <button
+            className="split-dd-item danger"
+            onClick={() => {
+              close();
+              onDelete(art);
+            }}
+          >
             <Ic.trash /> Hapus
           </button>
         </div>
@@ -1559,7 +1590,7 @@ function ArtikelPage() {
   const showToast = (msg) => setToast(msg);
 
   const handleTogglePublished = (id) => {
-    const item = data.find(a => a.id === id);
+    const item = data.find((a) => a.id === id);
     if (item) db.update("artikel", id, { published: !item.published });
     setData((d) =>
       d.map((a) => (a.id === id ? { ...a, published: !a.published } : a)),
@@ -1596,7 +1627,10 @@ function ArtikelPage() {
             Kelola konten artikel yang tampil di halaman publik
           </div>
         </div>
-        <button className="btn-primary" onClick={() => navigate("/admin/artikel/tambah")}>
+        <button
+          className="btn-primary"
+          onClick={() => navigate("/admin/artikel/tambah")}
+        >
           <Ic.plus /> Tulis Artikel Baru
         </button>
       </div>
@@ -1819,11 +1853,13 @@ function ArtikelPage() {
 // ─── PAGE EXPORT ─────────────────────────────────────────────────────────────
 export default function AdminArtikelPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, requireSuperAdmin, getAdminSession, logout } = useAdminAuth();
+  const { isAuthenticated, requireSuperAdmin, getAdminSession, logout } =
+    useAdminAuth();
 
   useEffect(() => {
     if (!isAuthenticated()) navigate("/admin", { replace: true });
-    else if (!requireSuperAdmin()) navigate("/admin/dashboard", { replace: true });
+    else if (!requireSuperAdmin())
+      navigate("/admin/dashboard", { replace: true });
   }, []);
 
   const session = getAdminSession();
@@ -1835,11 +1871,17 @@ export default function AdminArtikelPage() {
     logout();
     navigate("/admin", { replace: true });
   }
+  const { handleBackup, handleRestore } = useBackupRestore();
 
   return (
     <>
       <style>{css}</style>
-      <AdminLayout admin={admin} onLogout={handleLogout}>
+      <AdminLayout
+        admin={admin}
+        onLogout={handleLogout}
+        onBackup={isSA ? handleBackup : undefined}
+        onRestore={isSA ? handleRestore : undefined}
+      >
         <ArtikelPage />
       </AdminLayout>
     </>

@@ -11,116 +11,271 @@
  * - Cetak kartu & reset kode: SA only (guard di UI)
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import AdminLayout from '../../components/admin/AdminLayout';
-import useAdminAuth from '../../hooks/useAdminAuth';
-import useSiswa from '../../hooks/useSiswa';
-import useTagihan from '../../hooks/useTagihan';
-import useDB from '../../hooks/useDB';
-import { downloadKartu, downloadKartuBulkZip } from '../../utils/cardGenerator';
-import { exportExcelSiswa, generateTemplateSiswa, parseSiswaFromFile } from '../../utils/exportHelper';
+import { useState, useEffect, useRef, useCallback } from "react";
+import AdminLayout from "../../components/admin/AdminLayout";
+import useAdminAuth from "../../hooks/useAdminAuth";
+import useBackupRestore from "../../hooks/useBackupRestore";
+import useSiswa from "../../hooks/useSiswa";
+import useTagihan from "../../hooks/useTagihan";
+import useDB from "../../hooks/useDB";
+import { downloadKartu, downloadKartuBulkZip } from "../../utils/cardGenerator";
+import {
+  exportExcelSiswa,
+  generateTemplateSiswa,
+  parseSiswaFromFile,
+} from "../../utils/exportHelper";
 
-// ─── Tahun Ajaran aktif (bisa kelak dari context / settings) ─────────────────
-const TAHUN_AJARAN_AKTIF = '2026/2027';
+// CATATAN: TAHUN_AJARAN_AKTIF diambil dari settings DB (db.getSettings().tahun_ajaran)
+// tidak lagi hardcoded di sini — lihat SiswaPageContent di bawah
 
 // ─── Helpers format ───────────────────────────────────────────────────────────
 function fmtRupiah(n) {
-  if (!n && n !== 0) return '-';
-  return 'Rp ' + Number(n).toLocaleString('id-ID');
+  if (!n && n !== 0) return "-";
+  return "Rp " + Number(n).toLocaleString("id-ID");
 }
 
 // ─── ICONS ────────────────────────────────────────────────────────────────────
 const Ic = {
   plus: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-      <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+    >
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
     </svg>
   ),
   edit: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
       <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
     </svg>
   ),
   trash: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14H6L5 6" />
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6l-1 14H6L5 6" />
       <path d="M10 11v6M14 11v6M9 6V4h6v2" />
     </svg>
   ),
   check: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polyline points="20 6 9 17 4 12" />
     </svg>
   ),
   search: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
     </svg>
   ),
   download: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" y1="15" x2="12" y2="3" />
     </svg>
   ),
   x: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+    >
       <path d="M18 6 6 18M6 6l12 12" />
     </svg>
   ),
   chevron: () => (
-    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+    <svg
+      width="10"
+      height="10"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+    >
       <polyline points="6 9 12 15 18 9" />
     </svg>
   ),
   money: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <line x1="12" y1="1" x2="12" y2="23" />
       <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
     </svg>
   ),
   id_card: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="2" y="5" width="20" height="14" rx="2" />
-      <circle cx="8" cy="12" r="2" /><path d="M14 9h4M14 12h4M14 15h2" />
+      <circle cx="8" cy="12" r="2" />
+      <path d="M14 9h4M14 12h4M14 15h2" />
     </svg>
   ),
   refresh: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polyline points="23 4 23 10 17 10" />
       <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
     </svg>
   ),
   archive: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="21 8 21 21 3 21 3 8" /><rect x="1" y="3" width="22" height="5" />
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polyline points="21 8 21 21 3 21 3 8" />
+      <rect x="1" y="3" width="22" height="5" />
       <line x1="10" y1="12" x2="14" y2="12" />
     </svg>
   ),
   print: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polyline points="6 9 6 2 18 2 18 9" />
       <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
       <rect x="6" y="14" width="12" height="8" />
     </svg>
   ),
   qr: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="3" width="5" height="5" /><rect x="16" y="3" width="5" height="5" />
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="3" width="5" height="5" />
+      <rect x="16" y="3" width="5" height="5" />
       <rect x="3" y="16" width="5" height="5" />
       <path d="M21 16h-3v3M18 21h3M16 16v.01M11 3v3M11 9v.01M3 11h3M9 11h.01M11 11h4M14 11v4M11 14h.01M11 19v2M3 15v2M3 19h2" />
     </svg>
   ),
   upload: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
     </svg>
   ),
   users: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
       <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
     </svg>
   ),
@@ -142,21 +297,21 @@ const css = `
   .b-qr-off { background: #f9fafb; color: #9ca3af; border: 1px solid #e5e7eb; }
 
   /* page */
-  .ad-page { padding: 26px 26px 56px; flex: 1; overflow-x: hidden; }
+  .ad-page { padding: 26px 26px 56px; flex: 1; }
   @media (max-width: 640px) { .ad-page { padding: 18px 14px 48px; } }
   .ad-ptitle { font-family: 'Lora', serif; font-size: 1.3rem; font-weight: 600; color: #111827; }
   .ad-psub   { font-size: .77rem; color: #9ca3af; margin-top: 3px; font-weight: 300; }
 
   /* stats */
-  .si-stats { display: flex; gap: 12px; margin: 18px 0 20px; flex-wrap: wrap; }
-  .si-stat { background: #fff; border: 1px solid #f3f4f6; border-radius: 10px; padding: 12px 18px; display: flex; align-items: center; gap: 12px; min-width: 130px; }
-  .si-stat-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-  .si-stat-val { font-family: 'Lora', serif; font-size: 1.5rem; font-weight: 600; line-height: 1; }
-  .si-stat-lbl { font-size: .68rem; color: #6b7280; margin-top: 3px; }
+  .tm-stats { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+  .tm-stat { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #f3f4f6; border-radius: 10px; padding: 10px 16px; flex: 1; min-width: 130px; }
+  .tm-stat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .tm-stat-val { font-family: 'Lora', serif; font-size: 1.15rem; font-weight: 600; color: #111827; }
+  .tm-stat-lbl { font-size: .7rem; color: #9ca3af; margin-top: 1px; }
 
   /* toolbar */
   .si-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
-  .si-search-wrap { position: relative; flex: 1; min-width: 180px; max-width: 280px; }
+  .si-search-wrap { position: relative; flex: 1; min-width: 180px }
   .si-search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #9ca3af; display: flex; pointer-events: none; }
   .si-search { width: 100%; height: 34px; border: 1.5px solid #e5e7eb; border-radius: 8px; padding: 0 10px 0 32px; font-family: 'DM Sans', sans-serif; font-size: .8rem; color: #111827; outline: none; background: #fff; transition: border-color .15s; }
   .si-search:focus { border-color: #1a3a2a; }
@@ -195,7 +350,7 @@ const css = `
   .modal-box.sm { max-width: 380px; }
   .modal-box.lg { max-width: 680px; }
   @keyframes slideUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
-  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #f3f4f6; position: sticky; top: 0; background: #fff; z-index: 1; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #f3f4f6; position: sticky; top: 0; background: #fff; z-index: 5; }
   .modal-title { font-family: 'Lora', serif; font-size: .95rem; font-weight: 600; color: #111827; }
   .modal-close { width: 30px; height: 30px; border-radius: 7px; background: none; border: 1.5px solid #e5e7eb; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #6b7280; transition: all .12s; }
   .modal-close:hover { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
@@ -340,16 +495,16 @@ const css = `
 
 // ─── JENJANG COLOR MAP ────────────────────────────────────────────────────────
 const JENJANG_COLOR = {
-  TK:  { bg: '#166534', text: '#fff' },
-  SD:  { bg: '#0369a1', text: '#fff' },
-  SMP: { bg: '#92400e', text: '#fff' },
-  SMA: { bg: '#6d28d9', text: '#fff' },
+  TK: { bg: "#166534", text: "#fff" },
+  SD: { bg: "#0369a1", text: "#fff" },
+  SMP: { bg: "#92400e", text: "#fff" },
+  SMA: { bg: "#6d28d9", text: "#fff" },
 };
 
 // ─── Badge Components ─────────────────────────────────────────────────────────
 function JBadge({ jenjang }) {
-  const m = { TK: 'b-tk', SD: 'b-sd', SMP: 'b-smp', SMA: 'b-sma' };
-  return <span className={`badge ${m[jenjang] || 'b-sd'}`}>{jenjang}</span>;
+  const m = { TK: "b-tk", SD: "b-sd", SMP: "b-smp", SMA: "b-sma" };
+  return <span className={`badge ${m[jenjang] || "b-sd"}`}>{jenjang}</span>;
 }
 
 function StatusBadge({ status }) {
@@ -366,9 +521,21 @@ function Toast({ msg }) {
 }
 
 // ─── Modal Konfirmasi ─────────────────────────────────────────────────────────
-function ModalConfirm({ icon, iconClass = '', title, sub, confirmLabel, confirmClass = 'danger', onConfirm, onClose }) {
+function ModalConfirm({
+  icon,
+  iconClass = "",
+  title,
+  sub,
+  confirmLabel,
+  confirmClass = "danger",
+  onConfirm,
+  onClose,
+}) {
   return (
-    <div className="modal-ov" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="modal-ov"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="modal-box sm">
         <div className="conf-body">
           <div className={`conf-ico ${iconClass}`}>{icon}</div>
@@ -376,8 +543,12 @@ function ModalConfirm({ icon, iconClass = '', title, sub, confirmLabel, confirmC
           <p className="conf-sub">{sub}</p>
         </div>
         <div className="modal-foot">
-          <button className="mf-btn cancel" onClick={onClose}>Batal</button>
-          <button className={`mf-btn ${confirmClass}`} onClick={onConfirm}>{confirmLabel}</button>
+          <button className="mf-btn cancel" onClick={onClose}>
+            Batal
+          </button>
+          <button className={`mf-btn ${confirmClass}`} onClick={onConfirm}>
+            {confirmLabel}
+          </button>
         </div>
       </div>
     </div>
@@ -385,112 +556,205 @@ function ModalConfirm({ icon, iconClass = '', title, sub, confirmLabel, confirmC
 }
 
 // ─── Modal Tambah / Edit Siswa ────────────────────────────────────────────────
-function ModalSiswa({ mode, data, sekolahList, isSA, sekolahIdAdmin, onClose, onSave }) {
-  const isEdit = mode === 'edit';
+function ModalSiswa({
+  mode,
+  data,
+  sekolahList,
+  isSA,
+  sekolahIdAdmin,
+  onClose,
+  onSave,
+}) {
+  const isEdit = mode === "edit";
   const [form, setForm] = useState({
-    nama: data?.nama || '',
-    nisn: data?.nisn || '',
-    kelas: data?.kelas || '',
-    sekolah_id: data?.sekolah_id || (isSA ? '' : sekolahIdAdmin),
-    status: data?.status || 'aktif',
-    nominal_spp: data?.nominal_spp ?? '',
+    nama: data?.nama || "",
+    nisn: data?.nisn || "",
+    kelas: data?.kelas || "",
+    sekolah_id: data?.sekolah_id || (isSA ? "" : sekolahIdAdmin),
+    status: data?.status || "aktif",
+    nominal_spp: data?.nominal_spp ?? "",
   });
   const [errors, setErrors] = useState({});
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const validate = () => {
     const e = {};
-    if (!form.nama.trim()) e.nama = 'Nama wajib diisi';
-    if (!form.nisn.trim()) e.nisn = 'NISN wajib diisi';
-    if (!/^\d{10}$/.test(form.nisn.trim())) e.nisn = 'NISN harus 10 digit angka';
-    if (!form.kelas.trim()) e.kelas = 'Kelas wajib diisi';
-    if (!form.sekolah_id) e.sekolah_id = 'Pilih sekolah';
-    if (form.nominal_spp === '' || isNaN(Number(form.nominal_spp))) e.nominal_spp = 'Nominal SPP wajib diisi';
+    if (!form.nama.trim()) e.nama = "Nama wajib diisi";
+    if (!form.nisn.trim()) e.nisn = "NISN wajib diisi";
+    if (!/^\d{10}$/.test(form.nisn.trim()))
+      e.nisn = "NISN harus 10 digit angka";
+    if (!form.kelas.trim()) e.kelas = "Kelas wajib diisi";
+    if (!form.sekolah_id) e.sekolah_id = "Pilih sekolah";
+    if (form.nominal_spp === "" || isNaN(Number(form.nominal_spp)))
+      e.nominal_spp = "Nominal SPP wajib diisi";
     return e;
   };
 
   const handleSave = () => {
     const e = validate();
-    if (Object.keys(e).length) { setErrors(e); return; }
+    if (Object.keys(e).length) {
+      setErrors(e);
+      return;
+    }
     onSave({ ...form, nominal_spp: Number(form.nominal_spp) });
   };
 
-  const sekolahOpts = isSA ? sekolahList : sekolahList.filter((s) => s.id === sekolahIdAdmin);
+  const sekolahOpts = isSA
+    ? sekolahList
+    : sekolahList.filter((s) => s.id === sekolahIdAdmin);
 
   return (
-    <div className="modal-ov" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="modal-ov"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="modal-box">
         <div className="modal-head">
-          <span className="modal-title">{isEdit ? 'Edit Data Siswa' : 'Tambah Siswa Baru'}</span>
-          <button className="modal-close" onClick={onClose}><Ic.x /></button>
+          <span className="modal-title">
+            {isEdit ? "Edit Data Siswa" : "Tambah Siswa Baru"}
+          </span>
+          <button className="modal-close" onClick={onClose}>
+            <Ic.x />
+          </button>
         </div>
         <div className="modal-body">
           <div className="fm-group">
-            <label className="fm-label">Nama Lengkap<span className="req">*</span></label>
-            <input className={`fm-input ${errors.nama ? 'err' : ''}`} value={form.nama}
-              onChange={(e) => set('nama', e.target.value)} placeholder="Nama lengkap siswa" />
+            <label className="fm-label">
+              Nama Lengkap<span className="req">*</span>
+            </label>
+            <input
+              className={`fm-input ${errors.nama ? "err" : ""}`}
+              value={form.nama}
+              onChange={(e) => set("nama", e.target.value)}
+              placeholder="Nama lengkap siswa"
+            />
             {errors.nama && <span className="fm-err">{errors.nama}</span>}
           </div>
 
           <div className="fm-row">
             <div className="fm-group">
-              <label className="fm-label">NISN<span className="req">*</span></label>
-              <input className={`fm-input ${errors.nisn ? 'err' : ''}`} value={form.nisn}
-                onChange={(e) => set('nisn', e.target.value)} placeholder="10 digit NISN" maxLength={10} />
+              <label className="fm-label">
+                NISN<span className="req">*</span>
+              </label>
+              <input
+                className={`fm-input ${errors.nisn ? "err" : ""}`}
+                value={form.nisn}
+                onChange={(e) => set("nisn", e.target.value)}
+                placeholder="10 digit NISN"
+                maxLength={10}
+              />
               {errors.nisn && <span className="fm-err">{errors.nisn}</span>}
             </div>
             <div className="fm-group">
-              <label className="fm-label">Kelas<span className="req">*</span></label>
-              <input className={`fm-input ${errors.kelas ? 'err' : ''}`} value={form.kelas}
-                onChange={(e) => set('kelas', e.target.value)} placeholder="cth: 5A, TK B, 10A" />
+              <label className="fm-label">
+                Kelas<span className="req">*</span>
+              </label>
+              <input
+                className={`fm-input ${errors.kelas ? "err" : ""}`}
+                value={form.kelas}
+                onChange={(e) => set("kelas", e.target.value)}
+                placeholder="cth: 5A, TK B, 10A"
+              />
               {errors.kelas && <span className="fm-err">{errors.kelas}</span>}
             </div>
           </div>
 
           <div className="fm-group">
-            <label className="fm-label">Sekolah<span className="req">*</span></label>
-            <select className={`fm-select ${errors.sekolah_id ? 'err' : ''}`}
-              value={form.sekolah_id} onChange={(e) => set('sekolah_id', e.target.value)} disabled={!isSA}>
+            <label className="fm-label">
+              Sekolah<span className="req">*</span>
+            </label>
+            <select
+              className={`fm-select ${errors.sekolah_id ? "err" : ""}`}
+              value={form.sekolah_id}
+              onChange={(e) => set("sekolah_id", e.target.value)}
+              disabled={!isSA}
+            >
               {isSA && <option value="">— Pilih Sekolah —</option>}
               {sekolahOpts.map((s) => (
-                <option key={s.id} value={s.id}>{s.nama} ({s.jenjang})</option>
+                <option key={s.id} value={s.id}>
+                  {s.nama} ({s.jenjang})
+                </option>
               ))}
             </select>
-            {errors.sekolah_id && <span className="fm-err">{errors.sekolah_id}</span>}
+            {errors.sekolah_id && (
+              <span className="fm-err">{errors.sekolah_id}</span>
+            )}
           </div>
 
           <div className="fm-row">
             <div className="fm-group">
-              <label className="fm-label">Status<span className="req">*</span></label>
-              <select className="fm-select" value={form.status} onChange={(e) => set('status', e.target.value)}>
+              <label className="fm-label">
+                Status<span className="req">*</span>
+              </label>
+              <select
+                className="fm-select"
+                value={form.status}
+                onChange={(e) => set("status", e.target.value)}
+              >
                 <option value="aktif">Aktif</option>
                 <option value="lulus">Lulus</option>
                 <option value="keluar">Keluar</option>
               </select>
             </div>
             <div className="fm-group">
-              <label className="fm-label">Nominal SPP / Bulan<span className="req">*</span></label>
-              <input className={`fm-input ${errors.nominal_spp ? 'err' : ''}`} type="number" min="0"
-                value={form.nominal_spp} onChange={(e) => set('nominal_spp', e.target.value)} placeholder="cth: 250000" />
-              {errors.nominal_spp && <span className="fm-err">{errors.nominal_spp}</span>}
-              {!errors.nominal_spp && form.nominal_spp !== '' && (
-                <span className="fm-hint">{fmtRupiah(Number(form.nominal_spp))}</span>
+              <label className="fm-label">
+                Nominal SPP / Bulan<span className="req">*</span>
+              </label>
+              <input
+                className={`fm-input ${errors.nominal_spp ? "err" : ""}`}
+                type="number"
+                min="0"
+                value={form.nominal_spp}
+                onChange={(e) => set("nominal_spp", e.target.value)}
+                placeholder="cth: 250000"
+              />
+              {errors.nominal_spp && (
+                <span className="fm-err">{errors.nominal_spp}</span>
+              )}
+              {!errors.nominal_spp && form.nominal_spp !== "" && (
+                <span className="fm-hint">
+                  {fmtRupiah(Number(form.nominal_spp))}
+                </span>
               )}
             </div>
           </div>
 
           {!isEdit && (
-            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '10px 12px' }}>
-              <p style={{ fontSize: '.74rem', color: '#166534', lineHeight: 1.5 }}>
-                Kode akses akan digenerate otomatis. QR token di-generate saat cetak kartu.
+            <div
+              style={{
+                background: "#f0fdf4",
+                border: "1px solid #bbf7d0",
+                borderRadius: 8,
+                padding: "10px 12px",
+              }}
+            >
+              <p
+                style={{
+                  fontSize: ".74rem",
+                  color: "#166534",
+                  lineHeight: 1.5,
+                }}
+              >
+                Kode akses akan digenerate otomatis. QR token di-generate saat
+                cetak kartu.
               </p>
             </div>
           )}
         </div>
         <div className="modal-foot">
-          <button className="mf-btn cancel" onClick={onClose}>Batal</button>
+          <button className="mf-btn cancel" onClick={onClose}>
+            Batal
+          </button>
           <button className="mf-btn primary" onClick={handleSave}>
-            {isEdit ? <><Ic.check /> Simpan Perubahan</> : <><Ic.plus /> Tambah Siswa</>}
+            {isEdit ? (
+              <>
+                <Ic.check /> Simpan Perubahan
+              </>
+            ) : (
+              <>
+                <Ic.plus /> Tambah Siswa
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -499,43 +763,64 @@ function ModalSiswa({ mode, data, sekolahList, isSA, sekolahIdAdmin, onClose, on
 }
 
 // ─── Modal Set Nominal SPP (per siswa) ───────────────────────────────────────
-function ModalSetSPP({ siswa, sekolahList, onClose, onSave }) {
-  const [nominal, setNominal] = useState(siswa.nominal_spp ?? '');
+function ModalSetSPP({ siswa, sekolahList, tahunAjaran, onClose, onSave }) {
+  const [nominal, setNominal] = useState(siswa.nominal_spp ?? "");
   const sekolah = sekolahList.find((s) => s.id === siswa.sekolah_id);
 
   return (
-    <div className="modal-ov" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="modal-ov"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="modal-box sm">
         <div className="modal-head">
           <span className="modal-title">Set Nominal SPP</span>
-          <button className="modal-close" onClick={onClose}><Ic.x /></button>
+          <button className="modal-close" onClick={onClose}>
+            <Ic.x />
+          </button>
         </div>
         <div className="modal-body">
-          <div style={{ fontSize: '.82rem', color: '#374151' }}>
+          <div style={{ fontSize: ".82rem", color: "#374151" }}>
             <strong>{siswa.nama}</strong>
-            <span className="td-m" style={{ display: 'block', marginTop: 2 }}>
-              {sekolah?.nama || '-'} · Kelas {siswa.kelas}
+            <span className="td-m" style={{ display: "block", marginTop: 2 }}>
+              {sekolah?.nama || "-"} · Kelas {siswa.kelas}
             </span>
           </div>
           <div className="fm-divider" />
           <div className="fm-group">
-            <label className="fm-label">Nominal SPP per Bulan<span className="req">*</span></label>
-            <input className="fm-input" type="number" min="0" value={nominal}
-              onChange={(e) => setNominal(e.target.value)} placeholder="cth: 250000" autoFocus />
-            {nominal !== '' && !isNaN(Number(nominal)) && (
+            <label className="fm-label">
+              Nominal SPP per Bulan<span className="req">*</span>
+            </label>
+            <input
+              className="fm-input"
+              type="number"
+              min="0"
+              value={nominal}
+              onChange={(e) => setNominal(e.target.value)}
+              placeholder="cth: 250000"
+              autoFocus
+            />
+            {nominal !== "" && !isNaN(Number(nominal)) && (
               <span className="fm-hint">{fmtRupiah(Number(nominal))}</span>
             )}
           </div>
-          <p style={{ fontSize: '.72rem', color: '#9ca3af', lineHeight: 1.5 }}>
-            Perubahan nominal akan berlaku mulai bulan ini hingga Juni {TAHUN_AJARAN_AKTIF.split('/')[1]}.
-            Tagihan sebelumnya tidak berubah.
+          <p style={{ fontSize: ".72rem", color: "#9ca3af", lineHeight: 1.5 }}>
+            Perubahan nominal akan berlaku mulai bulan ini hingga Juni{" "}
+            {tahunAjaran ? tahunAjaran.split("/")[1] : ""}. Tagihan sebelumnya
+            tidak berubah.
           </p>
         </div>
         <div className="modal-foot">
-          <button className="mf-btn cancel" onClick={onClose}>Batal</button>
-          <button className="mf-btn warn"
-            onClick={() => { if (nominal !== '') onSave(Number(nominal)); }}
-            disabled={nominal === '' || isNaN(Number(nominal))}>
+          <button className="mf-btn cancel" onClick={onClose}>
+            Batal
+          </button>
+          <button
+            className="mf-btn warn"
+            onClick={() => {
+              if (nominal !== "") onSave(Number(nominal));
+            }}
+            disabled={nominal === "" || isNaN(Number(nominal))}
+          >
             <Ic.money /> Terapkan
           </button>
         </div>
@@ -545,13 +830,24 @@ function ModalSetSPP({ siswa, sekolahList, onClose, onSave }) {
 }
 
 // ─── Modal Bulk Nominal SPP ───────────────────────────────────────────────────
-function ModalBulkSPP({ siswaList, sekolahList, isSA, sekolahIdAdmin, onClose, onSave }) {
-  const [filterSch, setFilterSch] = useState(isSA ? 'semua' : sekolahIdAdmin || 'semua');
-  const [globalNominal, setGlobalNominal] = useState('');
+function ModalBulkSPP({
+  siswaList,
+  sekolahList,
+  isSA,
+  sekolahIdAdmin,
+  onClose,
+  onSave,
+}) {
+  const [filterSch, setFilterSch] = useState(
+    isSA ? "semua" : sekolahIdAdmin || "semua",
+  );
+  const [globalNominal, setGlobalNominal] = useState("");
   const [overrides, setOverrides] = useState({});
 
-  const tampil = siswaList.filter((s) =>
-    s.status === 'aktif' && (filterSch === 'semua' || s.sekolah_id === filterSch)
+  const tampil = siswaList.filter(
+    (s) =>
+      s.status === "aktif" &&
+      (filterSch === "semua" || s.sekolah_id === filterSch),
   );
 
   const setOverride = (id, val) => setOverrides((p) => ({ ...p, [id]: val }));
@@ -559,70 +855,119 @@ function ModalBulkSPP({ siswaList, sekolahList, isSA, sekolahIdAdmin, onClose, o
   const applyGlobal = () => {
     if (!globalNominal || isNaN(Number(globalNominal))) return;
     const updates = {};
-    tampil.forEach((s) => { updates[s.id] = globalNominal; });
+    tampil.forEach((s) => {
+      updates[s.id] = globalNominal;
+    });
     setOverrides((p) => ({ ...p, ...updates }));
   };
 
   const handleSave = () => {
     const updates = {};
     tampil.forEach((s) => {
-      const val = overrides[s.id] !== undefined ? overrides[s.id] : s.nominal_spp;
+      const val =
+        overrides[s.id] !== undefined ? overrides[s.id] : s.nominal_spp;
       if (!isNaN(Number(val))) updates[s.id] = Number(val);
     });
     onSave(updates);
   };
 
   return (
-    <div className="modal-ov" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="modal-ov"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="modal-box lg">
         <div className="modal-head">
           <span className="modal-title">Set Nominal SPP Massal</span>
-          <button className="modal-close" onClick={onClose}><Ic.x /></button>
+          <button className="modal-close" onClick={onClose}>
+            <Ic.x />
+          </button>
         </div>
         <div className="modal-body">
           {isSA && (
             <div className="fm-group">
               <label className="fm-label">Filter Sekolah</label>
-              <select className="fm-select" value={filterSch} onChange={(e) => setFilterSch(e.target.value)}>
+              <select
+                className="fm-select"
+                value={filterSch}
+                onChange={(e) => setFilterSch(e.target.value)}
+              >
                 <option value="semua">Semua Sekolah</option>
-                {sekolahList.map((s) => <option key={s.id} value={s.id}>{s.nama}</option>)}
+                {sekolahList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nama}
+                  </option>
+                ))}
               </select>
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}>
+          <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
             <div className="fm-group" style={{ flex: 1 }}>
               <label className="fm-label">Terapkan ke Semua (override)</label>
-              <input className="fm-input" type="number" min="0"
+              <input
+                className="fm-input"
+                type="number"
+                min="0"
                 placeholder="Nominal untuk semua siswa tampil"
-                value={globalNominal} onChange={(e) => setGlobalNominal(e.target.value)} />
+                value={globalNominal}
+                onChange={(e) => setGlobalNominal(e.target.value)}
+              />
             </div>
-            <button className="mf-btn warn" onClick={applyGlobal} style={{ flexShrink: 0 }}>
+            <button
+              className="mf-btn warn"
+              onClick={applyGlobal}
+              style={{ flexShrink: 0 }}
+            >
               Terapkan ke Semua
             </button>
           </div>
 
           <div className="bulk-section">
-            <div className="bulk-title">Override per Siswa ({tampil.length} siswa aktif)</div>
+            <div className="bulk-title">
+              Override per Siswa ({tampil.length} siswa aktif)
+            </div>
             {tampil.length === 0 && (
-              <p style={{ fontSize: '.78rem', color: '#9ca3af' }}>Tidak ada siswa aktif.</p>
+              <p style={{ fontSize: ".78rem", color: "#9ca3af" }}>
+                Tidak ada siswa aktif.
+              </p>
             )}
             {tampil.map((s) => (
               <div key={s.id} className="bulk-row">
                 <div className="bulk-nama">
                   {s.nama}
-                  <span style={{ color: '#9ca3af', fontSize: '.7rem', marginLeft: 6 }}>· Kelas {s.kelas}</span>
+                  <span
+                    style={{
+                      color: "#9ca3af",
+                      fontSize: ".7rem",
+                      marginLeft: 6,
+                    }}
+                  >
+                    · Kelas {s.kelas}
+                  </span>
                 </div>
-                <input className="bulk-input" type="number" min="0"
-                  value={overrides[s.id] !== undefined ? overrides[s.id] : s.nominal_spp}
-                  onChange={(e) => setOverride(s.id, e.target.value)} />
+                <input
+                  className="bulk-input"
+                  type="number"
+                  min="0"
+                  value={
+                    overrides[s.id] !== undefined
+                      ? overrides[s.id]
+                      : s.nominal_spp
+                  }
+                  onChange={(e) => setOverride(s.id, e.target.value)}
+                />
               </div>
             ))}
           </div>
         </div>
         <div className="modal-foot">
-          <button className="mf-btn cancel" onClick={onClose}>Batal</button>
-          <button className="mf-btn primary" onClick={handleSave}><Ic.check /> Simpan Semua</button>
+          <button className="mf-btn cancel" onClick={onClose}>
+            Batal
+          </button>
+          <button className="mf-btn primary" onClick={handleSave}>
+            <Ic.check /> Simpan Semua
+          </button>
         </div>
       </div>
     </div>
@@ -631,24 +976,34 @@ function ModalBulkSPP({ siswaList, sekolahList, isSA, sekolahIdAdmin, onClose, o
 
 // ─── Kartu Preview Card ───────────────────────────────────────────────────────
 function KartuPreview({ s, sekolah, selected, onToggle }) {
-  const jenjang = sekolah?.jenjang || 'SD';
+  const jenjang = sekolah?.jenjang || "SD";
   const col = JENJANG_COLOR[jenjang] || JENJANG_COLOR.SD;
 
   return (
     <div className="kartu">
       {onToggle && (
-        <input type="checkbox" className="kartu-cb" checked={selected} onChange={() => onToggle(s.id)} />
+        <input
+          type="checkbox"
+          className="kartu-cb"
+          checked={selected}
+          onChange={() => onToggle(s.id)}
+        />
       )}
       <div className="kartu-header" style={{ background: col.bg }}>
         <div className="kartu-header-content">
           <div className="kartu-logo">
             <svg width="14" height="14" viewBox="0 0 48 48" fill="none">
-              <path d="M14 34V14h6l4 12 4-12h6v20h-4V22l-4 10h-4l-4-10v12h-4z" fill="rgba(255,255,255,0.9)" />
+              <path
+                d="M14 34V14h6l4 12 4-12h6v20h-4V22l-4 10h-4l-4-10v12h-4z"
+                fill="rgba(255,255,255,0.9)"
+              />
             </svg>
           </div>
           <div>
-            <div className="kartu-sch">{sekolah?.nama || 'LPIH'}</div>
-            <div style={{ fontSize: '.58rem', color: 'rgba(255,255,255,.7)' }}>{jenjang} · LPIH Malinau</div>
+            <div className="kartu-sch">{sekolah?.nama || "LPIH"}</div>
+            <div style={{ fontSize: ".58rem", color: "rgba(255,255,255,.7)" }}>
+              {jenjang} · LPIH Malinau
+            </div>
           </div>
         </div>
       </div>
@@ -659,14 +1014,27 @@ function KartuPreview({ s, sekolah, selected, onToggle }) {
           <div>
             <div className="kartu-nisn-lbl">NISN</div>
             <div className="kartu-nisn">{s.nisn}</div>
-            <div className="kartu-nisn-lbl" style={{ marginTop: 4 }}>Kode Akses</div>
-            <div className="kartu-code" style={{ color: col.bg }}>{s.code}</div>
+            <div className="kartu-nisn-lbl" style={{ marginTop: 4 }}>
+              Kode Akses
+            </div>
+            <div className="kartu-code" style={{ color: col.bg }}>
+              {s.code}
+            </div>
           </div>
-          <div style={{
-            width: 52, height: 52, background: '#f1f5f9', borderRadius: 6,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '.6rem', color: '#94a3b8', textAlign: 'center'
-          }}>
+          <div
+            style={{
+              width: 52,
+              height: 52,
+              background: "#f1f5f9",
+              borderRadius: 6,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: ".6rem",
+              color: "#94a3b8",
+              textAlign: "center",
+            }}
+          >
             QR
           </div>
         </div>
@@ -676,60 +1044,127 @@ function KartuPreview({ s, sekolah, selected, onToggle }) {
 }
 
 // ─── Modal Cetak Kartu Bulk ───────────────────────────────────────────────────
-function ModalCetakKartuBulk({ siswaList, sekolahList, onClose, onCetak, isLoading, progress }) {
-  const [kategori, setKategori] = useState('semua');
+function ModalCetakKartuBulk({
+  siswaList,
+  sekolahList,
+  onClose,
+  onCetak,
+  isLoading,
+  progress,
+}) {
+  const [kategori, setKategori] = useState("semua");
   const [selected, setSelected] = useState(new Set());
 
   useEffect(() => {
-    const kandidat = siswaList.filter((s) => kategori === 'semua' || s.sekolah_id === kategori);
+    const kandidat = siswaList.filter(
+      (s) => kategori === "semua" || s.sekolah_id === kategori,
+    );
     setSelected(new Set(kandidat.map((s) => s.id)));
   }, [kategori, siswaList]);
 
-  const tampil = siswaList.filter((s) => kategori === 'semua' || s.sekolah_id === kategori);
+  const tampil = siswaList.filter(
+    (s) => kategori === "semua" || s.sekolah_id === kategori,
+  );
 
   const toggleOne = (id) =>
-    setSelected((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+    setSelected((prev) => {
+      const n = new Set(prev);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
 
   const toggleAll = () =>
-    setSelected((prev) => prev.size === tampil.length ? new Set() : new Set(tampil.map((s) => s.id)));
+    setSelected((prev) =>
+      prev.size === tampil.length
+        ? new Set()
+        : new Set(tampil.map((s) => s.id)),
+    );
 
-  const zipNama = kategori === 'semua'
-    ? 'LPIH_Malinau'
-    : sekolahList.find((s) => s.id === kategori)?.nama?.replace(/\s+/g, '_') || 'Kartu';
+  const zipNama =
+    kategori === "semua"
+      ? "LPIH_Malinau"
+      : sekolahList
+          .find((s) => s.id === kategori)
+          ?.nama?.replace(/\s+/g, "_") || "Kartu";
 
   return (
-    <div className="modal-ov" onClick={(e) => e.target === e.currentTarget && !isLoading && onClose()}>
+    <div
+      className="modal-ov"
+      onClick={(e) => e.target === e.currentTarget && !isLoading && onClose()}
+    >
       <div className="modal-box lg">
         <div className="modal-head">
           <span className="modal-title">Cetak Kartu Siswa</span>
-          <button className="modal-close" onClick={onClose} disabled={isLoading}><Ic.x /></button>
+          <button
+            className="modal-close"
+            onClick={onClose}
+            disabled={isLoading}
+          >
+            <Ic.x />
+          </button>
         </div>
         <div className="modal-body">
           <div className="fm-group">
             <label className="fm-label">Pilih Kategori Cetak</label>
-            <select className="fm-select" value={kategori}
-              onChange={(e) => setKategori(e.target.value)} disabled={isLoading}>
+            <select
+              className="fm-select"
+              value={kategori}
+              onChange={(e) => setKategori(e.target.value)}
+              disabled={isLoading}
+            >
               <option value="semua">Semua Sekolah (LPIH Malinau)</option>
-              {sekolahList.map((s) => <option key={s.id} value={s.id}>{s.nama}</option>)}
+              {sekolahList.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nama}
+                </option>
+              ))}
             </select>
-            <span className="fm-hint">File ZIP: <strong>{zipNama}.zip</strong></span>
+            <span className="fm-hint">
+              File ZIP: <strong>{zipNama}.zip</strong>
+            </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <span style={{ fontSize: '.78rem', color: '#6b7280' }}>{selected.size} dari {tampil.length} siswa dipilih</span>
-            <button className="mf-btn cancel" style={{ height: 28, fontSize: '.74rem' }}
-              onClick={toggleAll} disabled={isLoading}>
-              {selected.size === tampil.length ? 'Batalkan Semua' : 'Pilih Semua'}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 10,
+            }}
+          >
+            <span style={{ fontSize: ".78rem", color: "#6b7280" }}>
+              {selected.size} dari {tampil.length} siswa dipilih
+            </span>
+            <button
+              className="mf-btn cancel"
+              style={{ height: 28, fontSize: ".74rem" }}
+              onClick={toggleAll}
+              disabled={isLoading}
+            >
+              {selected.size === tampil.length
+                ? "Batalkan Semua"
+                : "Pilih Semua"}
             </button>
           </div>
 
           {isLoading && (
-            <div style={{ padding: '12px 0' }}>
-              <p style={{ fontSize: '.78rem', color: '#374151', marginBottom: 6 }}>
+            <div style={{ padding: "12px 0" }}>
+              <p
+                style={{
+                  fontSize: ".78rem",
+                  color: "#374151",
+                  marginBottom: 6,
+                }}
+              >
                 Memproses {progress.current}/{progress.total}: {progress.nama}
               </p>
               <div className="progress-bar-wrap">
-                <div className="progress-bar" style={{ width: `${(progress.current / progress.total) * 100}%` }} />
+                <div
+                  className="progress-bar"
+                  style={{
+                    width: `${(progress.current / progress.total) * 100}%`,
+                  }}
+                />
               </div>
             </div>
           )}
@@ -738,8 +1173,13 @@ function ModalCetakKartuBulk({ siswaList, sekolahList, onClose, onCetak, isLoadi
             {tampil.map((s) => {
               const sekolah = sekolahList.find((x) => x.id === s.sekolah_id);
               return (
-                <KartuPreview key={s.id} s={s} sekolah={sekolah}
-                  selected={selected.has(s.id)} onToggle={!isLoading ? toggleOne : undefined} />
+                <KartuPreview
+                  key={s.id}
+                  s={s}
+                  sekolah={sekolah}
+                  selected={selected.has(s.id)}
+                  onToggle={!isLoading ? toggleOne : undefined}
+                />
               );
             })}
           </div>
@@ -747,17 +1187,28 @@ function ModalCetakKartuBulk({ siswaList, sekolahList, onClose, onCetak, isLoadi
           {tampil.length === 0 && (
             <div className="si-empty">
               <div className="si-empty-icon">🪪</div>
-              <div className="si-empty-txt">Tidak ada siswa aktif untuk dicetak.</div>
+              <div className="si-empty-txt">
+                Tidak ada siswa aktif untuk dicetak.
+              </div>
             </div>
           )}
         </div>
         <div className="modal-foot">
-          <button className="mf-btn cancel" onClick={onClose} disabled={isLoading}>Tutup</button>
-          <button className="mf-btn primary"
+          <button
+            className="mf-btn cancel"
+            onClick={onClose}
+            disabled={isLoading}
+          >
+            Tutup
+          </button>
+          <button
+            className="mf-btn primary"
             disabled={selected.size === 0 || isLoading}
             onClick={() => onCetak([...selected], zipNama)}
-            style={{ opacity: selected.size === 0 || isLoading ? 0.5 : 1 }}>
-            <Ic.download /> {isLoading ? 'Memproses...' : `Download ZIP (${selected.size})`}
+            style={{ opacity: selected.size === 0 || isLoading ? 0.5 : 1 }}
+          >
+            <Ic.download />{" "}
+            {isLoading ? "Memproses..." : `Download ZIP (${selected.size})`}
           </button>
         </div>
       </div>
@@ -766,15 +1217,26 @@ function ModalCetakKartuBulk({ siswaList, sekolahList, onClose, onCetak, isLoadi
 }
 
 // ─── Split Button ─────────────────────────────────────────────────────────────
-function SplitButton({ siswa, onEdit, onSPP, onCetakKartu, onReset, onArchive, onDelete, isSA }) {
+function SplitButton({
+  siswa,
+  onEdit,
+  onSPP,
+  onCetakKartu,
+  onReset,
+  onArchive,
+  onDelete,
+  isSA,
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
     if (!open) return;
-    const fn = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', fn);
-    return () => document.removeEventListener('mousedown', fn);
+    const fn = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", fn);
+    return () => document.removeEventListener("mousedown", fn);
   }, [open]);
 
   const close = () => setOpen(false);
@@ -784,29 +1246,72 @@ function SplitButton({ siswa, onEdit, onSPP, onCetakKartu, onReset, onArchive, o
 
   return (
     <div className="split-btn-wrap" ref={ref}>
-      <button className="split-main" onClick={onEdit}><Ic.edit /> Edit</button>
-      <button className={`split-caret ${open ? 'open' : ''}`} onClick={() => setOpen((o) => !o)} title="Aksi lainnya">
+      <button className="split-main" onClick={onEdit}>
+        <Ic.edit /> Edit
+      </button>
+      <button
+        className={`split-caret ${open ? "open" : ""}`}
+        onClick={() => setOpen((o) => !o)}
+        title="Aksi lainnya"
+      >
         <Ic.chevron />
       </button>
       {open && (
         <div className="split-dropdown">
-          <button className="split-dd-item" onClick={() => { close(); onSPP(); }}><Ic.money /> Set SPP</button>
-          <button className="split-dd-item" onClick={() => { close(); onCetakKartu(); }}><Ic.id_card /> Cetak Kartu</button>
+          <button
+            className="split-dd-item"
+            onClick={() => {
+              close();
+              onSPP();
+            }}
+          >
+            <Ic.money /> Set SPP
+          </button>
+          <button
+            className="split-dd-item"
+            onClick={() => {
+              close();
+              onCetakKartu();
+            }}
+          >
+            <Ic.id_card /> Cetak Kartu
+          </button>
 
           {isSA && <div className="split-dd-div" />}
           {isSA && (
-            <button className="split-dd-item" onClick={() => { close(); onReset(); }}><Ic.refresh /> Reset Kode</button>
+            <button
+              className="split-dd-item"
+              onClick={() => {
+                close();
+                onReset();
+              }}
+            >
+              <Ic.refresh /> Reset Kode
+            </button>
           )}
 
           <div className="split-dd-div" />
-          <button className="split-dd-item" onClick={() => { close(); onArchive(); }}>
-            <Ic.archive /> {siswa.status === 'aktif' ? 'Tandai Lulus' : 'Aktifkan Kembali'}
+          <button
+            className="split-dd-item"
+            onClick={() => {
+              close();
+              onArchive();
+            }}
+          >
+            <Ic.archive />{" "}
+            {siswa.status === "aktif" ? "Tandai Lulus" : "Aktifkan Kembali"}
           </button>
 
           {canDelete && (
             <>
               <div className="split-dd-div" />
-              <button className="split-dd-item danger" onClick={() => { close(); onDelete(); }}>
+              <button
+                className="split-dd-item danger"
+                onClick={() => {
+                  close();
+                  onDelete();
+                }}
+              >
                 <Ic.trash /> Hapus
               </button>
             </>
@@ -821,15 +1326,15 @@ function SplitButton({ siswa, onEdit, onSPP, onCetakKartu, onReset, onArchive, o
 function ModalImportSiswa({ sekolahList, onClose, onImport }) {
   const [file, setFile] = useState(null);
   const [isDrag, setIsDrag] = useState(false);
-  const [preview, setPreview] = useState(null);   // { rows, errors }
+  const [preview, setPreview] = useState(null); // { rows, errors }
   const [isParsing, setIsParsing] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const fileRef = useRef(null);
 
   const handleFilePick = async (picked) => {
     if (!picked) return;
-    const ext = picked.name.split('.').pop().toLowerCase();
-    if (!['csv', 'xlsx', 'xls'].includes(ext)) return;
+    const ext = picked.name.split(".").pop().toLowerCase();
+    if (!["csv", "xlsx", "xls"].includes(ext)) return;
     setFile(picked);
     setIsParsing(true);
     const result = await parseSiswaFromFile(picked, sekolahList);
@@ -853,37 +1358,65 @@ function ModalImportSiswa({ sekolahList, onClose, onImport }) {
   };
 
   return (
-    <div className="imp-modal-ov" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="imp-modal-ov"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="imp-modal-box">
         <div className="imp-head">
           <span className="imp-title">Import Data Siswa</span>
-          <button className="imp-close" onClick={onClose}><Ic.x /></button>
+          <button className="imp-close" onClick={onClose}>
+            <Ic.x />
+          </button>
         </div>
 
         <div className="imp-body">
           {/* Upload area */}
           {!file ? (
             <div
-              className={`imp-drop${isDrag ? ' drag' : ''}`}
+              className={`imp-drop${isDrag ? " drag" : ""}`}
               onClick={() => fileRef.current?.click()}
-              onDragOver={(e) => { e.preventDefault(); setIsDrag(true); }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDrag(true);
+              }}
               onDragLeave={() => setIsDrag(false)}
               onDrop={handleDrop}
             >
               <div className="imp-drop-ico">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg
+                  width="28"
+                  height="28"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
               </div>
-              <div className="imp-drop-lbl">Klik atau drag &amp; drop file di sini</div>
-              <div className="imp-drop-sub">Format yang didukung: .xlsx, .xls, .csv</div>
+              <div className="imp-drop-lbl">
+                Klik atau drag &amp; drop file di sini
+              </div>
+              <div className="imp-drop-sub">
+                Format yang didukung: .xlsx, .xls, .csv
+              </div>
             </div>
           ) : (
             <div className="imp-file-chosen">
               <Ic.download />
               <span className="imp-file-name">{file.name}</span>
-              <button className="imp-file-remove" onClick={() => { setFile(null); setPreview(null); }}>
+              <button
+                className="imp-file-remove"
+                onClick={() => {
+                  setFile(null);
+                  setPreview(null);
+                }}
+              >
                 <Ic.x />
               </button>
             </div>
@@ -892,14 +1425,23 @@ function ModalImportSiswa({ sekolahList, onClose, onImport }) {
           {/* CTA download template */}
           <div className="imp-template-row">
             <span>Belum punya template?</span>
-            <button className="imp-template-btn" onClick={() => generateTemplateSiswa()}>
+            <button
+              className="imp-template-btn"
+              onClick={() => generateTemplateSiswa()}
+            >
               <Ic.download /> Download Template Data Siswa
             </button>
           </div>
 
           {/* Parsing state */}
           {isParsing && (
-            <div style={{ textAlign: 'center', fontSize: '.8rem', color: '#9ca3af' }}>
+            <div
+              style={{
+                textAlign: "center",
+                fontSize: ".8rem",
+                color: "#9ca3af",
+              }}
+            >
               Membaca file...
             </div>
           )}
@@ -911,7 +1453,7 @@ function ModalImportSiswa({ sekolahList, onClose, onImport }) {
                 <div className="imp-preview">
                   <div className="imp-preview-head">
                     Preview — {preview.rows.length} siswa siap diimport
-                    {preview.rows.length > 5 && ' (menampilkan 5 pertama)'}
+                    {preview.rows.length > 5 && " (menampilkan 5 pertama)"}
                   </div>
                   <table className="imp-preview-table">
                     <thead>
@@ -924,11 +1466,15 @@ function ModalImportSiswa({ sekolahList, onClose, onImport }) {
                     </thead>
                     <tbody>
                       {preview.rows.slice(0, 5).map((r, i) => {
-                        const skl = sekolahList.find(s => s.id === r.sekolah_id);
+                        const skl = sekolahList.find(
+                          (s) => s.id === r.sekolah_id,
+                        );
                         return (
                           <tr key={i}>
                             <td>{r.nama}</td>
-                            <td style={{ fontFamily: 'monospace' }}>{r.nisn}</td>
+                            <td style={{ fontFamily: "monospace" }}>
+                              {r.nisn}
+                            </td>
                             <td>{r.kelas}</td>
                             <td>{skl?.nama || r.sekolah_id}</td>
                           </tr>
@@ -941,15 +1487,25 @@ function ModalImportSiswa({ sekolahList, onClose, onImport }) {
 
               {preview.errors.length > 0 && (
                 <div className="imp-warnings">
-                  <div className="imp-warn-title">⚠️ {preview.errors.length} baris dilewati:</div>
+                  <div className="imp-warn-title">
+                    ⚠️ {preview.errors.length} baris dilewati:
+                  </div>
                   {preview.errors.map((e, i) => (
-                    <div key={i} className="imp-warn-item">• {e}</div>
+                    <div key={i} className="imp-warn-item">
+                      • {e}
+                    </div>
                   ))}
                 </div>
               )}
 
               {preview.rows.length === 0 && (
-                <div style={{ textAlign: 'center', fontSize: '.82rem', color: '#dc2626' }}>
+                <div
+                  style={{
+                    textAlign: "center",
+                    fontSize: ".82rem",
+                    color: "#dc2626",
+                  }}
+                >
                   Tidak ada data valid yang bisa diimport.
                 </div>
               )}
@@ -958,14 +1514,18 @@ function ModalImportSiswa({ sekolahList, onClose, onImport }) {
         </div>
 
         <div className="imp-foot">
-          <button className="modal-btn ghost" onClick={onClose}>Batal</button>
+          <button className="modal-btn ghost" onClick={onClose}>
+            Batal
+          </button>
           <button
             className="modal-btn primary"
             onClick={handleImport}
             disabled={!preview?.rows?.length || isImporting}
-            style={{ opacity: !preview?.rows?.length || isImporting ? .5 : 1 }}
+            style={{ opacity: !preview?.rows?.length || isImporting ? 0.5 : 1 }}
           >
-            {isImporting ? 'Mengimport...' : `Import ${preview?.rows?.length ?? 0} Siswa`}
+            {isImporting
+              ? "Mengimport..."
+              : `Import ${preview?.rows?.length ?? 0} Siswa`}
           </button>
         </div>
       </div>
@@ -973,7 +1533,7 @@ function ModalImportSiswa({ sekolahList, onClose, onImport }) {
         ref={fileRef}
         type="file"
         accept=".xlsx,.xls,.csv"
-        style={{ display: 'none' }}
+        style={{ display: "none" }}
         onChange={(e) => handleFilePick(e.target.files?.[0])}
       />
     </div>
@@ -981,30 +1541,42 @@ function ModalImportSiswa({ sekolahList, onClose, onImport }) {
 }
 
 // ─── HEADER SPLIT BUTTON ──────────────────────────────────────────────────────
-function HdrSplitBtn({ mainLabel, mainIcon, mainAction, mainClass = '', items, isSA }) {
+function HdrSplitBtn({
+  mainLabel,
+  mainIcon,
+  mainAction,
+  mainClass = "",
+  items,
+  isSA,
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
     if (!open) return;
-    const fn = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', fn);
-    return () => document.removeEventListener('mousedown', fn);
+    const fn = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", fn);
+    return () => document.removeEventListener("mousedown", fn);
   }, [open]);
   const close = () => setOpen(false);
 
-  // Filter items by saOnly
-  const visibleItems = items.filter(it => !it.saOnly || isSA);
-  if (!visibleItems.length && mainClass !== 'primary') return null;
+  // Filter items: tampilkan jika saOnly tidak di-set, saOnly=false, atau user adalah SA
+  const visibleItems = items.filter((it) => !it.saOnly || isSA);
+  if (!visibleItems.length && mainClass !== "primary") return null;
 
   return (
     <div className="hdr-split-wrap" ref={ref}>
-      <button className={`hdr-split-main${mainClass ? ` ${mainClass}` : ''}`} onClick={mainAction}>
+      <button
+        className={`hdr-split-main${mainClass ? ` ${mainClass}` : ""}`}
+        onClick={mainAction}
+      >
         {mainIcon} {mainLabel}
       </button>
       {visibleItems.length > 0 && (
         <button
-          className={`hdr-split-caret${mainClass ? ` ${mainClass}` : ''}`}
-          onClick={() => setOpen(o => !o)}
+          className={`hdr-split-caret${mainClass ? ` ${mainClass}` : ""}`}
+          onClick={() => setOpen((o) => !o)}
           title="Opsi lainnya"
         >
           <Ic.chevron />
@@ -1013,7 +1585,14 @@ function HdrSplitBtn({ mainLabel, mainIcon, mainAction, mainClass = '', items, i
       {open && (
         <div className="hdr-split-dd">
           {visibleItems.map((it, i) => (
-            <button key={i} className="hdr-dd-item" onClick={() => { close(); it.action(); }}>
+            <button
+              key={i}
+              className="hdr-dd-item"
+              onClick={() => {
+                close();
+                it.action();
+              }}
+            >
               {it.icon} {it.label}
             </button>
           ))}
@@ -1025,7 +1604,7 @@ function HdrSplitBtn({ mainLabel, mainIcon, mainAction, mainClass = '', items, i
 
 // ─── SISWA PAGE (konten utama) ────────────────────────────────────────────────
 function SiswaPageContent({ admin, sekolahList }) {
-  const isSA = admin?.role === 'superadmin';
+  const isSA = admin?.role === "superadmin";
   const sekolahIdAdmin = admin?.sekolah_id ?? null;
 
   // Hooks
@@ -1033,11 +1612,17 @@ function SiswaPageContent({ admin, sekolahList }) {
   const tagihanHook = useTagihan();
   const db = useDB();
 
+  // ── Tahun ajaran dari settings DB (single source of truth) ──
+  const settings = db.getSettings();
+  const TAHUN_AJARAN_AKTIF = settings.tahun_ajaran || "2026/2027";
+
   // State
   const [refresh, setRefresh] = useState(0); // trigger re-read DB
-  const [filterSekolah, setFilterSekolah] = useState(isSA ? 'semua' : sekolahIdAdmin);
-  const [filterStatus, setFilterStatus] = useState('aktif');
-  const [search, setSearch] = useState('');
+  const [filterSekolah, setFilterSekolah] = useState(
+    isSA ? "semua" : sekolahIdAdmin,
+  );
+  const [filterStatus, setFilterStatus] = useState("aktif");
+  const [search, setSearch] = useState("");
 
   // Modals
   const [modalForm, setModalForm] = useState(null);
@@ -1049,14 +1634,18 @@ function SiswaPageContent({ admin, sekolahList }) {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [archiveTarget, setArchiveTarget] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
-  const [cetakProgress, setCetakProgress] = useState({ current: 0, total: 0, nama: '' });
+  const [cetakProgress, setCetakProgress] = useState({
+    current: 0,
+    total: 0,
+    nama: "",
+  });
   const [isCetakLoading, setIsCetakLoading] = useState(false);
 
   // Toast
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState("");
   const showToast = useCallback((msg) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 2800);
+    setTimeout(() => setToast(""), 2800);
   }, []);
 
   // ─── Data ──────────────────────────────────────────────────────────────────
@@ -1066,9 +1655,10 @@ function SiswaPageContent({ admin, sekolahList }) {
   const sekolahMap = Object.fromEntries(sekolahList.map((s) => [s.id, s]));
 
   const filtered = allSiswa.filter((s) => {
-    const bySch = filterSekolah === 'semua' || s.sekolah_id === filterSekolah;
-    const bySt = filterStatus === 'semua' || s.status === filterStatus;
-    const byQ = !search ||
+    const bySch = filterSekolah === "semua" || s.sekolah_id === filterSekolah;
+    const bySt = filterStatus === "semua" || s.status === filterStatus;
+    const byQ =
+      !search ||
       s.nama.toLowerCase().includes(search.toLowerCase()) ||
       s.nisn.includes(search) ||
       s.kelas.toLowerCase().includes(search.toLowerCase());
@@ -1076,14 +1666,14 @@ function SiswaPageContent({ admin, sekolahList }) {
   });
 
   // Stats
-  const totalAktif  = allSiswa.filter((s) => s.status === 'aktif').length;
-  const totalLulus  = allSiswa.filter((s) => s.status === 'lulus').length;
-  const totalKeluar = allSiswa.filter((s) => s.status === 'keluar').length;
+  const totalAktif = allSiswa.filter((s) => s.status === "aktif").length;
+  const totalLulus = allSiswa.filter((s) => s.status === "lulus").length;
+  const totalKeluar = allSiswa.filter((s) => s.status === "keluar").length;
 
   // ─── Handlers ──────────────────────────────────────────────────────────────
 
   const handleSaveSiswa = (form) => {
-    if (modalForm.mode === 'add') {
+    if (modalForm.mode === "add") {
       const result = siswaHook.tambahSiswa({
         nama: form.nama,
         nisn: form.nisn,
@@ -1091,15 +1681,22 @@ function SiswaPageContent({ admin, sekolahList }) {
         sekolah_id: form.sekolah_id,
         status: form.status,
       });
-      if (!result.success) { showToast(`✗ ${result.error}`); return; }
+      if (!result.success) {
+        showToast(`✗ ${result.error}`);
+        return;
+      }
 
       // Generate tagihan dari bulan ini
-      tagihanHook.generateTagihan(result.siswa.id, form.nominal_spp, TAHUN_AJARAN_AKTIF);
+      tagihanHook.generateTagihan(
+        result.siswa.id,
+        form.nominal_spp,
+        TAHUN_AJARAN_AKTIF,
+      );
 
       // Simpan nominal_spp ke siswa record (field tambahan untuk referensi cepat)
       siswaHook.updateSiswa(result.siswa.id, { nominal_spp: form.nominal_spp });
 
-      showToast('✓ Siswa berhasil ditambahkan');
+      showToast("✓ Siswa berhasil ditambahkan");
     } else {
       const prev = modalForm.data;
       const result = siswaHook.updateSiswa(prev.id, {
@@ -1110,14 +1707,22 @@ function SiswaPageContent({ admin, sekolahList }) {
         status: form.status,
         nominal_spp: form.nominal_spp,
       });
-      if (!result.success) { showToast(`✗ ${result.error}`); return; }
+      if (!result.success) {
+        showToast(`✗ ${result.error}`);
+        return;
+      }
 
       // Jika nominal berubah, override tagihan dari bulan ini
       if (form.nominal_spp !== prev.nominal_spp) {
-        tagihanHook.overrideNominal(prev.id, form.nominal_spp, TAHUN_AJARAN_AKTIF, null);
+        tagihanHook.overrideNominal(
+          prev.id,
+          form.nominal_spp,
+          TAHUN_AJARAN_AKTIF,
+          null,
+        );
       }
 
-      showToast('✓ Data siswa diperbarui');
+      showToast("✓ Data siswa diperbarui");
     }
     setModalForm(null);
     setRefresh((r) => r + 1);
@@ -1128,7 +1733,7 @@ function SiswaPageContent({ admin, sekolahList }) {
     siswaHook.updateSiswa(siswa.id, { nominal_spp: nominal });
     tagihanHook.overrideNominal(siswa.id, nominal, TAHUN_AJARAN_AKTIF, null);
     setModalSPP(null);
-    showToast('✓ Nominal SPP diperbarui');
+    showToast("✓ Nominal SPP diperbarui");
     setRefresh((r) => r + 1);
   };
 
@@ -1139,31 +1744,41 @@ function SiswaPageContent({ admin, sekolahList }) {
       tagihanHook.overrideNominal(id, nominal, TAHUN_AJARAN_AKTIF, null);
     });
     setModalBulk(false);
-    showToast('✓ Nominal SPP massal diperbarui');
+    showToast("✓ Nominal SPP massal diperbarui");
     setRefresh((r) => r + 1);
   };
 
   const handleDelete = () => {
     const result = siswaHook.hapusSiswa(deleteTarget.id);
     setDeleteTarget(null);
-    if (!result.success) { showToast(`✗ ${result.error}`); return; }
-    showToast('Data siswa dihapus');
+    if (!result.success) {
+      showToast(`✗ ${result.error}`);
+      return;
+    }
+    showToast("Data siswa dihapus");
     setRefresh((r) => r + 1);
   };
 
   const handleArchive = () => {
     const target = archiveTarget;
-    const newStatus = target.status === 'aktif' ? 'lulus' : 'aktif';
+    const newStatus = target.status === "aktif" ? "lulus" : "aktif";
     const result = siswaHook.ubahStatus(target.id, newStatus);
-    if (!result.success) { showToast(`✗ ${result.error}`); return; }
+    if (!result.success) {
+      showToast(`✗ ${result.error}`);
+      return;
+    }
 
     // Jika lulus: arsipkan tagihan yang belum lunas
-    if (newStatus === 'lulus') {
-      tagihanHook.arsipkanTagihan(target.id, TAHUN_AJARAN_AKTIF, 'siswa_lulus');
+    if (newStatus === "lulus") {
+      tagihanHook.arsipkanTagihan(target.id, TAHUN_AJARAN_AKTIF, "siswa_lulus");
     }
 
     setArchiveTarget(null);
-    showToast(newStatus === 'lulus' ? '✓ Siswa ditandai lulus' : '✓ Siswa diaktifkan kembali');
+    showToast(
+      newStatus === "lulus"
+        ? "✓ Siswa ditandai lulus"
+        : "✓ Siswa diaktifkan kembali",
+    );
     setRefresh((r) => r + 1);
   };
 
@@ -1171,7 +1786,10 @@ function SiswaPageContent({ admin, sekolahList }) {
     // SA only — guard sudah di UI (tombol tidak muncul kalau bukan SA)
     const result = siswaHook.resetKodeSiswa(resetTarget.id);
     setResetTarget(null);
-    if (!result.success) { showToast(`✗ ${result.error}`); return; }
+    if (!result.success) {
+      showToast(`✗ ${result.error}`);
+      return;
+    }
     showToast(`✓ Kode direset → ${result.newCode}. Kartu lama tidak berlaku.`);
     setRefresh((r) => r + 1);
   };
@@ -1184,25 +1802,25 @@ function SiswaPageContent({ admin, sekolahList }) {
       await downloadKartu({ siswa: updated || s, sekolah });
       showToast(`⬇ Kartu ${s.nama} diunduh`);
     } catch (e) {
-      showToast('✗ Gagal generate kartu: ' + e.message);
+      showToast("✗ Gagal generate kartu: " + e.message);
     }
     setRefresh((r) => r + 1);
   };
 
   const handleCetakKartuBulk = async (ids, zipNama) => {
-    // SA only — generate QR untuk semua, lalu bulk download ZIP
     setIsCetakLoading(true);
 
-    // Generate QR untuk semua yang belum punya
+    // Generate QR untuk semua yang belum punya — langsung update DB
     siswaHook.generateQRBulk(ids);
-    setRefresh((r) => r + 1);
 
-    // Ambil siswa terbaru setelah generate QR
-    const items = ids.map((id) => {
-      const siswa = siswaHook.getSiswaById(id);
-      const sekolah = sekolahMap[siswa?.sekolah_id];
-      return { siswa, sekolah };
-    }).filter((x) => x.siswa && x.sekolah);
+    // Ambil data TERBARU langsung dari DB (bukan state React yang stale)
+    const items = ids
+      .map((id) => {
+        const siswa = db.getById("siswa", id);
+        const sekolah = sekolahMap[siswa?.sekolah_id];
+        return { siswa, sekolah };
+      })
+      .filter((x) => x.siswa && x.sekolah);
 
     try {
       await downloadKartuBulkZip(items, ({ current, total, nama }) => {
@@ -1210,7 +1828,7 @@ function SiswaPageContent({ admin, sekolahList }) {
       });
       showToast(`⬇ ${ids.length} kartu diunduh sebagai ${zipNama}.zip`);
     } catch (e) {
-      showToast('✗ Gagal membuat ZIP: ' + e.message);
+      showToast("✗ Gagal membuat ZIP: " + e.message);
     }
 
     setIsCetakLoading(false);
@@ -1223,11 +1841,11 @@ function SiswaPageContent({ admin, sekolahList }) {
       await exportExcelSiswa(
         allSiswa,
         sekolahList,
-        isSA ? null : sekolahIdAdmin
+        isSA ? null : sekolahIdAdmin,
       );
-      showToast('✓ Data siswa diekspor ke Excel');
+      showToast("✓ Data siswa diekspor ke Excel");
     } catch (e) {
-      showToast('✗ Gagal export: ' + e.message);
+      showToast("✗ Gagal export: " + e.message);
     }
   };
 
@@ -1240,19 +1858,35 @@ function SiswaPageContent({ admin, sekolahList }) {
       else gagal++;
     }
     // Trigger re-render dengan increment counter
-    setRefreshKey(k => k + 1);
-    showToast(`✓ Import selesai: ${sukses} ditambahkan${gagal ? `, ${gagal} gagal (NISN duplikat)` : ''}`);
+    setRefreshKey((k) => k + 1);
+    showToast(
+      `✓ Import selesai: ${sukses} ditambahkan${gagal ? `, ${gagal} gagal (NISN duplikat)` : ""}`,
+    );
   };
 
-  const siswaAktif = allSiswa.filter((s) => s.status === 'aktif');
-  const sekolahNama = (id) => sekolahMap[id]?.nama || '-';
+  const siswaAktif = allSiswa.filter(
+    (s) =>
+      s.status === "aktif" && (isSA ? true : s.sekolah_id === sekolahIdAdmin),
+  );
+  const sekolahNama = (id) => sekolahMap[id]?.nama || "-";
 
   return (
     <div className="ad-page">
       <style>{css}</style>
 
       {/* Header */}
-      <div className="fu fu1" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+      <div
+        className="fu fu1"
+        style={{
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: 12,
+          flexWrap: "wrap",
+          position: "relative",
+          zIndex: 1,
+        }}
+      >
         <div>
           <div className="ad-ptitle">Manajemen Siswa</div>
           <div className="ad-psub">
@@ -1260,45 +1894,89 @@ function SiswaPageContent({ admin, sekolahList }) {
             {!isSA && sekolahIdAdmin && ` · ${sekolahNama(sekolahIdAdmin)}`}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {/* Split Button 1: Export + SA actions */}
+        <div
+          style={{
+            display: "flex",
+            gap: 8,
+            flexWrap: "wrap",
+            justifyContent: "flex-end",
+            paddingBottom: "10px",
+          }}
+        >
+          {/* Split Button 1: Export + actions */}
           <HdrSplitBtn
             mainLabel="Export Siswa"
             mainIcon={<Ic.download />}
             mainAction={handleExportExcel}
             isSA={isSA}
             items={[
-              { label: 'Set SPP Massal', icon: <Ic.money />, action: () => setModalBulk(true), saOnly: true },
-              { label: 'Cetak Kartu', icon: <Ic.print />, action: () => setModalCetakBulk(true), saOnly: true },
+              {
+                label: "Set SPP Massal",
+                icon: <Ic.money />,
+                action: () => setModalBulk(true),
+                saOnly: true, // hanya SA bisa set SPP massal lintas sekolah
+              },
+              {
+                label: "Cetak Kartu Massal",
+                icon: <Ic.print />,
+                action: () => setModalCetakBulk(true),
+                saOnly: false, // semua admin bisa cetak kartu
+              },
             ]}
           />
           {/* Split Button 2: Tambah Siswa + Import */}
           <HdrSplitBtn
             mainLabel="Tambah Siswa Manual"
             mainIcon={<Ic.plus />}
-            mainAction={() => setModalForm({ mode: 'add' })}
+            mainAction={() => setModalForm({ mode: "add" })}
             mainClass="primary"
             isSA={isSA}
             items={[
-              { label: 'Import Siswa', icon: <Ic.upload />, action: () => setModalImport(true) },
+              {
+                label: "Import Siswa",
+                icon: <Ic.upload />,
+                action: () => setModalImport(true),
+              },
             ]}
           />
         </div>
       </div>
 
       {/* Stats */}
-      <div className="si-stats fu fu2">
+      <div className="tm-stats fu fu2" style={{ zIndex: 0 }}>
         {[
-          { label: 'Siswa Aktif', val: totalAktif, color: '#16a34a', textColor: '#166534' },
-          { label: 'Lulus', val: totalLulus, color: '#0369a1', textColor: '#0369a1' },
-          { label: 'Keluar', val: totalKeluar, color: '#94a3b8', textColor: '#64748b' },
-          { label: 'Total', val: totalAktif + totalLulus + totalKeluar, color: '#6b7280', textColor: '#111827' },
+          {
+            label: "Siswa Aktif",
+            val: totalAktif,
+            color: "#16a34a",
+            textColor: "#166534",
+          },
+          {
+            label: "Lulus",
+            val: totalLulus,
+            color: "#0369a1",
+            textColor: "#0369a1",
+          },
+          {
+            label: "Keluar",
+            val: totalKeluar,
+            color: "#94a3b8",
+            textColor: "#64748b",
+          },
+          {
+            label: "Total",
+            val: totalAktif + totalLulus + totalKeluar,
+            color: "#6b7280",
+            textColor: "#111827",
+          },
         ].map((st) => (
-          <div className="si-stat" key={st.label}>
-            <div className="si-stat-dot" style={{ background: st.color }} />
+          <div className="tm-stat" key={st.label}>
+            <div className="tm-stat-dot" style={{ background: st.color }} />
             <div>
-              <div className="si-stat-val" style={{ color: st.textColor }}>{st.val}</div>
-              <div className="si-stat-lbl">{st.label}</div>
+              <div className="tm-stat-val" style={{ color: st.textColor }}>
+                {st.val}
+              </div>
+              <div className="tm-stat-lbl">{st.label}</div>
             </div>
           </div>
         ))}
@@ -1307,17 +1985,35 @@ function SiswaPageContent({ admin, sekolahList }) {
       {/* Toolbar */}
       <div className="si-toolbar fu fu3">
         <div className="si-search-wrap">
-          <div className="si-search-icon"><Ic.search /></div>
-          <input className="si-search" placeholder="Cari nama, NISN, atau kelas…"
-            value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div className="si-search-icon">
+            <Ic.search />
+          </div>
+          <input
+            className="si-search"
+            placeholder="Cari nama, NISN, atau kelas…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
         {isSA && (
-          <select className="si-select" value={filterSekolah} onChange={(e) => setFilterSekolah(e.target.value)}>
+          <select
+            className="si-select"
+            value={filterSekolah}
+            onChange={(e) => setFilterSekolah(e.target.value)}
+          >
             <option value="semua">Semua Sekolah</option>
-            {sekolahList.map((s) => <option key={s.id} value={s.id}>{s.nama}</option>)}
+            {sekolahList.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nama}
+              </option>
+            ))}
           </select>
         )}
-        <select className="si-select" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+        <select
+          className="si-select"
+          value={filterStatus}
+          onChange={(e) => setFilterStatus(e.target.value)}
+        >
           <option value="semua">Semua Status</option>
           <option value="aktif">Aktif</option>
           <option value="lulus">Lulus</option>
@@ -1333,7 +2029,6 @@ function SiswaPageContent({ admin, sekolahList }) {
               <tr>
                 <th>Nama Siswa</th>
                 <th>NISN</th>
-                <th>Kode</th>
                 <th>Kelas</th>
                 {isSA && <th>Sekolah</th>}
                 <th>Status</th>
@@ -1349,9 +2044,9 @@ function SiswaPageContent({ admin, sekolahList }) {
                     <div className="si-empty">
                       <div className="si-empty-icon">🎓</div>
                       <div className="si-empty-txt">
-                        {search || filterStatus !== 'semua'
-                          ? 'Tidak ada siswa yang cocok dengan filter.'
-                          : 'Belum ada data siswa.'}
+                        {search || filterStatus !== "semua"
+                          ? "Tidak ada siswa yang cocok dengan filter."
+                          : "Belum ada data siswa."}
                       </div>
                     </div>
                   </td>
@@ -1361,32 +2056,43 @@ function SiswaPageContent({ admin, sekolahList }) {
                   <tr key={s.id}>
                     <td>
                       <div style={{ fontWeight: 500 }}>{s.nama}</div>
-                      <div className="td-m">{sekolahMap[s.sekolah_id]?.jenjang || '-'}</div>
+                      <div className="td-m">
+                        {sekolahMap[s.sekolah_id]?.jenjang || "-"}
+                      </div>
                     </td>
                     <td className="td-mono">{s.nisn}</td>
-                    <td>
-                      <span className="td-mono" style={{ fontWeight: 700, letterSpacing: '.1em', color: '#1a3a2a' }}>
-                        {s.code}
-                      </span>
-                    </td>
                     <td className="td-m">{s.kelas}</td>
                     {isSA && (
-                      <td className="td-m" style={{ maxWidth: 140, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <td
+                        className="td-m"
+                        style={{
+                          maxWidth: 140,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
                         {sekolahNama(s.sekolah_id)}
                       </td>
                     )}
-                    <td><StatusBadge status={s.status} /></td>
                     <td>
-                      <span className={`badge ${s.qr_active ? 'b-qr-on' : 'b-qr-off'}`}>
-                        {s.qr_active ? 'Aktif' : 'Nonaktif'}
+                      <StatusBadge status={s.status} />
+                    </td>
+                    <td>
+                      <span
+                        className={`badge ${s.qr_active ? "b-qr-on" : "b-qr-off"}`}
+                      >
+                        {s.qr_active ? "Aktif" : "Nonaktif"}
                       </span>
                     </td>
-                    <td style={{ fontWeight: 500 }}>{fmtRupiah(s.nominal_spp)}</td>
+                    <td style={{ fontWeight: 500 }}>
+                      {fmtRupiah(s.nominal_spp)}
+                    </td>
                     <td>
                       <SplitButton
                         siswa={s}
                         isSA={isSA}
-                        onEdit={() => setModalForm({ mode: 'edit', data: s })}
+                        onEdit={() => setModalForm({ mode: "edit", data: s })}
                         onSPP={() => setModalSPP(s)}
                         onCetakKartu={() => handleCetakKartuSatu(s)}
                         onReset={() => setResetTarget(s)}
@@ -1403,11 +2109,11 @@ function SiswaPageContent({ admin, sekolahList }) {
         {filtered.length > 0 && (
           <div className="tbl-footer">
             <span className="td-m">{filtered.length} siswa ditampilkan</span>
-            {filterStatus === 'semua' && (
+            {filterStatus === "semua" && (
               <span className="td-m">
-                Aktif: {filtered.filter((s) => s.status === 'aktif').length} ·{' '}
-                Lulus: {filtered.filter((s) => s.status === 'lulus').length} ·{' '}
-                Keluar: {filtered.filter((s) => s.status === 'keluar').length}
+                Aktif: {filtered.filter((s) => s.status === "aktif").length} ·{" "}
+                Lulus: {filtered.filter((s) => s.status === "lulus").length} ·{" "}
+                Keluar: {filtered.filter((s) => s.status === "keluar").length}
               </span>
             )}
           </div>
@@ -1431,6 +2137,7 @@ function SiswaPageContent({ admin, sekolahList }) {
         <ModalSetSPP
           siswa={modalSPP}
           sekolahList={sekolahList}
+          tahunAjaran={TAHUN_AJARAN_AKTIF}
           onClose={() => setModalSPP(null)}
           onSave={handleSetSPP}
         />
@@ -1462,8 +2169,19 @@ function SiswaPageContent({ admin, sekolahList }) {
         <ModalConfirm
           icon={<Ic.trash />}
           title="Hapus Data Siswa"
-          sub={<>Data siswa <strong>"{deleteTarget.nama}"</strong> akan dihapus permanen.<br />Tindakan ini tidak dapat dibatalkan.</>}
-          confirmLabel={<><Ic.trash /> Ya, Hapus</>}
+          sub={
+            <>
+              Data siswa <strong>"{deleteTarget.nama}"</strong> akan dihapus
+              permanen.
+              <br />
+              Tindakan ini tidak dapat dibatalkan.
+            </>
+          }
+          confirmLabel={
+            <>
+              <Ic.trash /> Ya, Hapus
+            </>
+          }
           confirmClass="danger"
           onConfirm={handleDelete}
           onClose={() => setDeleteTarget(null)}
@@ -1474,11 +2192,29 @@ function SiswaPageContent({ admin, sekolahList }) {
         <ModalConfirm
           icon={<Ic.archive />}
           iconClass="warn"
-          title={archiveTarget.status === 'aktif' ? 'Tandai Siswa Lulus' : 'Aktifkan Kembali'}
-          sub={archiveTarget.status === 'aktif'
-            ? <>Siswa <strong>"{archiveTarget.nama}"</strong> akan ditandai lulus. QR kartu akan dinonaktifkan.</>
-            : <>Siswa <strong>"{archiveTarget.nama}"</strong> akan diaktifkan kembali.</>}
-          confirmLabel={archiveTarget.status === 'aktif' ? 'Ya, Tandai Lulus' : 'Aktifkan Kembali'}
+          title={
+            archiveTarget.status === "aktif"
+              ? "Tandai Siswa Lulus"
+              : "Aktifkan Kembali"
+          }
+          sub={
+            archiveTarget.status === "aktif" ? (
+              <>
+                Siswa <strong>"{archiveTarget.nama}"</strong> akan ditandai
+                lulus. QR kartu akan dinonaktifkan.
+              </>
+            ) : (
+              <>
+                Siswa <strong>"{archiveTarget.nama}"</strong> akan diaktifkan
+                kembali.
+              </>
+            )
+          }
+          confirmLabel={
+            archiveTarget.status === "aktif"
+              ? "Ya, Tandai Lulus"
+              : "Aktifkan Kembali"
+          }
           confirmClass="warn"
           onConfirm={handleArchive}
           onClose={() => setArchiveTarget(null)}
@@ -1490,8 +2226,17 @@ function SiswaPageContent({ admin, sekolahList }) {
           icon={<Ic.refresh />}
           iconClass="warn"
           title="Reset Kode Siswa"
-          sub={<>Kode akses <strong>"{resetTarget.nama}"</strong> akan direset. Kode lama tidak bisa dipakai dan kartu lama menjadi tidak aktif.</>}
-          confirmLabel={<><Ic.refresh /> Ya, Reset Kode</>}
+          sub={
+            <>
+              Kode akses <strong>"{resetTarget.nama}"</strong> akan direset.
+              Kode lama tidak bisa dipakai dan kartu lama menjadi tidak aktif.
+            </>
+          }
+          confirmLabel={
+            <>
+              <Ic.refresh /> Ya, Reset Kode
+            </>
+          }
           confirmClass="warn"
           onConfirm={handleResetKode}
           onClose={() => setResetTarget(null)}
@@ -1519,15 +2264,23 @@ export default function AdminSiswaPage() {
   const session = auth.getAdminSession();
   const admin = session
     ? { nama: session.nama, role: session.role, sekolah_id: session.sekolah_id }
-    : { nama: 'Admin', role: 'admin_sekolah', sekolah_id: null };
+    : { nama: "Admin", role: "admin_sekolah", sekolah_id: null };
 
-  const sekolahList = db.getAll('sekolah');
+  const sekolahList = db.getAll("sekolah");
+
+  const { handleBackup, handleRestore } = useBackupRestore();
+  const isSA = admin?.role === "superadmin";
 
   return (
     <AdminLayout
       title="Siswa"
       admin={admin}
-      onLogout={() => { auth.logout(); window.location.href = '/admin'; }}
+      onLogout={() => {
+        auth.logout();
+        window.location.href = "/admin";
+      }}
+      onBackup={isSA ? handleBackup : undefined}
+      onRestore={isSA ? handleRestore : undefined}
     >
       <SiswaPageContent admin={admin} sekolahList={sekolahList} />
     </AdminLayout>

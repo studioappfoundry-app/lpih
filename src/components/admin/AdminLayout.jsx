@@ -9,6 +9,7 @@ const css = `
     display: flex; min-height: 100vh;
     background: #f9f7f4;
     font-family: 'DM Sans', sans-serif; color: #111827;
+    overflow-x: hidden; /* cegah scroll horizontal di seluruh panel admin */
   }
 
   /* ── SIDEBAR ── */
@@ -26,7 +27,7 @@ const css = `
   }
 
   /* Desktop (≥1024px) */
-  .ad-main { flex: 1; margin-left: 224px; display: flex; flex-direction: column; min-height: 100vh; transition: margin-left .24s ease; }
+  .ad-main { flex: 1; min-width: 0; margin-left: 224px; display: flex; flex-direction: column; min-height: 100vh; transition: margin-left .24s ease; }
   .ad-main.col { margin-left: 64px; }
 
   /* Tablet (768–1023px) */

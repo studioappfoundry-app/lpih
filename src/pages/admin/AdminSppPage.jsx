@@ -17,6 +17,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import AdminLayout from "../../components/admin/AdminLayout";
 import useAdminAuth from "../../hooks/useAdminAuth";
+import useBackupRestore from "../../hooks/useBackupRestore";
 import useSPP from "../../hooks/useSPP";
 import useHistorySPP from "../../hooks/useHistorySPP";
 import useTagihan from "../../hooks/useTagihan";
@@ -28,8 +29,7 @@ import {
 } from "../../utils/formatters";
 
 // ─── Konstanta ────────────────────────────────────────────────────────────────
-const TAHUN_AJARAN_LIST = ["2026/2027", "2025/2026", "2024/2025"];
-const TAHUN_AJARAN_AKTIF = "2026/2027";
+const TAHUN_AJARAN_LIST = []; // akan dibangun dinamis dari DB (lihat SppPageContent)
 
 const BULAN_LABELS = [
   "Jan",
@@ -352,7 +352,16 @@ const Ic = {
     </svg>
   ),
   trash: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polyline points="3 6 5 6 21 6" />
       <path d="M19 6l-1 14H6L5 6" />
       <path d="M10 11v6M14 11v6" />
@@ -370,8 +379,8 @@ const css = `
   .spp-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; }
   .spp-select, .spp-search { font-family: 'DM Sans', sans-serif; font-size: .82rem; color: #374151; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; padding: 7px 12px; outline: none; transition: border-color .15s; }
   .spp-select:focus, .spp-search:focus { border-color: #1a3a2a; }
-  .spp-search { width: 220px; padding-left: 34px; }
-  .spp-search-wrap { position: relative; display: flex; align-items: center; }
+  .spp-search { width: 220px; flex:1; padding-left: 34px; }
+  .spp-search-wrap { position: relative; display: flex; align-items: center; flex:1 }
   .spp-search-icon { position: absolute; left: 10px; color: #9ca3af; display: flex; }
   .spp-btn-export { display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: .82rem; color: #374151; font-weight: 500; transition: background .15s; }
   .spp-btn-export:hover { background: #f9fafb; }
@@ -2040,33 +2049,55 @@ function TabRiwayat({
                         <button
                           className="split-main"
                           style={{ borderRadius: "6px 0 0 6px" }}
-                          onClick={() => { setOpenMenu(null); onLihatNota(h.id); }}
+                          onClick={() => {
+                            setOpenMenu(null);
+                            onLihatNota(h.id);
+                          }}
                         >
                           <Ic.nota /> Lihat Nota
                         </button>
                         <button
                           className={`split-caret ${openMenu === h.id ? "open" : ""}`}
-                          onClick={() => setOpenMenu(openMenu === h.id ? null : h.id)}
+                          onClick={() =>
+                            setOpenMenu(openMenu === h.id ? null : h.id)
+                          }
                           title="Aksi lainnya"
                         >
                           <Ic.chevron />
                         </button>
                         {openMenu === h.id && (
-                          <div className="spp-action-menu" style={{ minWidth: 180 }}>
+                          <div
+                            className="spp-action-menu"
+                            style={{ minWidth: 180 }}
+                          >
                             <button
                               className="spp-action-item"
-                              onClick={() => { setOpenMenu(null); onLihatNota(h.id); }}
+                              onClick={() => {
+                                setOpenMenu(null);
+                                onLihatNota(h.id);
+                              }}
                             >
                               <Ic.nota /> Lihat Nota
                             </button>
-                            <div style={{ height: 1, background: "#f3f4f6", margin: "2px 0" }} />
+                            <div
+                              style={{
+                                height: 1,
+                                background: "#f3f4f6",
+                                margin: "2px 0",
+                              }}
+                            />
                             <button
                               className="spp-action-item"
                               style={{ color: "#dc2626" }}
                               onClick={() => {
                                 setOpenMenu(null);
-                                if (window.confirm(`Hapus pembayaran ini? Tindakan tidak bisa dibatalkan.`)) {
-                                  if (onHapusPembayaran) onHapusPembayaran(h.id);
+                                if (
+                                  window.confirm(
+                                    `Hapus pembayaran ini? Tindakan tidak bisa dibatalkan.`,
+                                  )
+                                ) {
+                                  if (onHapusPembayaran)
+                                    onHapusPembayaran(h.id);
                                 }
                               }}
                             >
@@ -2131,7 +2162,6 @@ function SppPageContent({ admin, sekolahList }) {
   const [filterSekolah, setFilterSekolah] = useState(
     admin.role === "superadmin" ? "" : admin.sekolah_id,
   );
-  const [filterTA, setFilterTA] = useState(TAHUN_AJARAN_AKTIF);
   const [filterStatus, setFilterStatus] = useState("");
   const [filterSearch, setFilterSearch] = useState("");
   const [toast, setToast] = useState(null);
@@ -2141,6 +2171,24 @@ function SppPageContent({ admin, sekolahList }) {
   const sppHook = useSPP();
   const historyHook = useHistorySPP();
   const tagihanHook = useTagihan();
+
+  // ── Tahun ajaran dari settings DB (single source of truth) ──
+  const settings = db.getSettings();
+  const TAHUN_AJARAN_AKTIF = settings.tahun_ajaran || "2026/2027";
+
+  // Bangun list tahun ajaran dinamis: aktif + 2 tahun sebelumnya
+  const buildTahunAjaranList = () => {
+    const [startYearStr] = TAHUN_AJARAN_AKTIF.split("/");
+    const startYear = parseInt(startYearStr, 10);
+    const list = [];
+    for (let y = startYear; y >= startYear - 2; y--) {
+      list.push(`${y}/${y + 1}`);
+    }
+    return list;
+  };
+  const tahunAjaranList = buildTahunAjaranList();
+
+  const [filterTA, setFilterTA] = useState(TAHUN_AJARAN_AKTIF);
 
   const isSA = admin.role === "superadmin";
   const sekolahDisplayList = isSA
@@ -2195,6 +2243,7 @@ function SppPageContent({ admin, sekolahList }) {
             className="spp-select"
             value={filterSekolah}
             onChange={(e) => setFilterSekolah(e.target.value)}
+            style={{ flex: 1 }}
           >
             <option value="">Semua Sekolah</option>
             {sekolahDisplayList.map((s) => (
@@ -2209,7 +2258,7 @@ function SppPageContent({ admin, sekolahList }) {
           value={filterTA}
           onChange={(e) => setFilterTA(e.target.value)}
         >
-          {TAHUN_AJARAN_LIST.map((ta) => (
+          {tahunAjaranList.map((ta) => (
             <option key={ta} value={ta}>
               {ta}
             </option>
@@ -2220,6 +2269,7 @@ function SppPageContent({ admin, sekolahList }) {
             className="spp-select"
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
+            style={{ flex: 1 }}
           >
             <option value="">Semua Status</option>
             <option value="Lunas">Lunas</option>
@@ -2334,6 +2384,9 @@ export default function AdminSppPage() {
 
   const sekolahList = db.getAll("sekolah");
 
+  const { handleBackup, handleRestore } = useBackupRestore();
+  const isSA = admin?.role === "superadmin";
+
   return (
     <AdminLayout
       title="SPP & Pembayaran"
@@ -2342,6 +2395,8 @@ export default function AdminSppPage() {
         auth.logout();
         window.location.href = "/admin/login";
       }}
+      onBackup={isSA ? handleBackup : undefined}
+      onRestore={isSA ? handleRestore : undefined}
     >
       <SppPageContent admin={admin} sekolahList={sekolahList} />
     </AdminLayout>

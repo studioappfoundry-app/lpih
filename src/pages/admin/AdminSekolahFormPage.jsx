@@ -2,12 +2,13 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import AdminLayout from "../../components/admin/AdminLayout";
 import useAdminAuth from "../../hooks/useAdminAuth";
+import useBackupRestore from "../../hooks/useBackupRestore";
 import useDB from "../../hooks/useDB";
 import WysiwygEditor from "../../components/ui/WysiwygEditor";
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const css = `
-  .sf-page { padding: 26px 26px 56px; flex: 1; min-width: 0; overflow-x: hidden; }
+  .sf-page { padding: 26px 26px 56px; flex: 1; min-width: 0; }
   @media (max-width: 640px) { .sf-page { padding: 16px 14px 48px; } }
   .sf-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; flex-wrap: wrap; gap: 10px; }
   .sf-back-btn { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 8px; background: none; border: 1.5px solid #e5e7eb; font-size: .8rem; font-family: 'DM Sans', sans-serif; color: #6b7280; cursor: pointer; transition: all .14s; }
@@ -51,17 +52,44 @@ const css = `
 
 // ─── ICONS ────────────────────────────────────────────────────────────────────
 const IcArrowLeft = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d="M19 12H5M12 5l-7 7 7 7" />
   </svg>
 );
 const IcCheck = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <polyline points="20 6 9 17 4 12" />
   </svg>
 );
 const IcUserPlus = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
     <circle cx="8.5" cy="7" r="4" />
     <line x1="20" y1="8" x2="20" y2="14" />
@@ -69,7 +97,16 @@ const IcUserPlus = () => (
   </svg>
 );
 const IcImage = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <rect x="3" y="3" width="18" height="18" rx="2" />
     <circle cx="8.5" cy="8.5" r="1.5" />
     <polyline points="21 15 16 10 5 21" />
@@ -93,16 +130,30 @@ function ImageUpload({ label, value, onChange, hint }) {
         {value ? (
           <img src={value} alt="preview" className="upload-preview" />
         ) : (
-          <div className="upload-placeholder"><IcImage /></div>
+          <div className="upload-placeholder">
+            <IcImage />
+          </div>
         )}
         <div>
-          <div style={{ fontSize: ".78rem", color: "#374151", fontWeight: 500 }}>
+          <div
+            style={{ fontSize: ".78rem", color: "#374151", fontWeight: 500 }}
+          >
             {value ? "Ganti gambar" : "Upload gambar"}
           </div>
-          {hint && <div className="fm-hint" style={{ marginTop: 2 }}>{hint}</div>}
+          {hint && (
+            <div className="fm-hint" style={{ marginTop: 2 }}>
+              {hint}
+            </div>
+          )}
         </div>
       </div>
-      <input ref={ref} type="file" accept="image/*" style={{ display: "none" }} onChange={handleFile} />
+      <input
+        ref={ref}
+        type="file"
+        accept="image/*"
+        style={{ display: "none" }}
+        onChange={handleFile}
+      />
     </div>
   );
 }
@@ -111,13 +162,15 @@ function ImageUpload({ label, value, onChange, hint }) {
 export default function AdminSekolahFormPage() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { isAuthenticated, requireSuperAdmin, getAdminSession, logout } = useAdminAuth();
+  const { isAuthenticated, requireSuperAdmin, getAdminSession, logout } =
+    useAdminAuth();
   const db = useDB();
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
     if (!isAuthenticated()) navigate("/admin", { replace: true });
-    else if (!requireSuperAdmin()) navigate("/admin/dashboard", { replace: true });
+    else if (!requireSuperAdmin())
+      navigate("/admin/dashboard", { replace: true });
   }, []);
 
   const session = getAdminSession();
@@ -135,21 +188,26 @@ export default function AdminSekolahFormPage() {
   const [form, setForm] = useState({
     nama: existingData?.nama || "",
     jenjang: existingData?.jenjang || "SD",
-    logo: existingData?.logo || "",
     foto: existingData?.foto || "",
     deskripsi: existingData?.deskripsi || "",
     no_admin_wa: existingData?.no_admin_wa || "",
     admin_id: existingData?.admin_id || "",
   });
   const [assignTab, setAssignTab] = useState("existing");
-  const [newAdmin, setNewAdmin] = useState({ nama: "", username: "", password: "" });
+  const [newAdmin, setNewAdmin] = useState({
+    nama: "",
+    username: "",
+    password: "",
+  });
   const [errors, setErrors] = useState({});
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const setNA = (k, v) => setNewAdmin((f) => ({ ...f, [k]: v }));
 
   const availableAdmins = adminUsers.filter(
-    (a) => a.role === "admin_sekolah" && (!a.sekolah_id || a.sekolah_id === existingData?.id),
+    (a) =>
+      a.role === "admin_sekolah" &&
+      (!a.sekolah_id || a.sekolah_id === existingData?.id),
   );
 
   const validate = () => {
@@ -159,14 +217,18 @@ export default function AdminSekolahFormPage() {
     if (assignTab === "new") {
       if (!newAdmin.nama.trim()) e.newNama = "Nama admin wajib diisi";
       if (!newAdmin.username.trim()) e.newUsername = "Username wajib diisi";
-      if (!newAdmin.password || newAdmin.password.length < 6) e.newPassword = "Password minimal 6 karakter";
+      if (!newAdmin.password || newAdmin.password.length < 6)
+        e.newPassword = "Password minimal 6 karakter";
     }
     return e;
   };
 
   const handleSave = () => {
     const e = validate();
-    if (Object.keys(e).length) { setErrors(e); return; }
+    if (Object.keys(e).length) {
+      setErrors(e);
+      return;
+    }
 
     let admin_id = form.admin_id || null;
 
@@ -202,27 +264,45 @@ export default function AdminSekolahFormPage() {
     logout();
     navigate("/admin", { replace: true });
   }
+  const { handleBackup, handleRestore } = useBackupRestore();
 
   return (
     <>
       <style>{css}</style>
-      <AdminLayout admin={admin} onLogout={handleLogout}>
+      <AdminLayout
+        admin={admin}
+        onLogout={handleLogout}
+        onBackup={handleBackup}
+        onRestore={handleRestore}
+      >
         <div className="sf-page">
           {/* Topbar */}
           <div className="sf-topbar">
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <button className="sf-back-btn" onClick={() => navigate("/admin/sekolah")}>
+              <button
+                className="sf-back-btn"
+                onClick={() => navigate("/admin/sekolah")}
+              >
                 <IcArrowLeft /> Kembali
               </button>
               <div>
-                <div className="sf-title">{isEdit ? "Edit Sekolah" : "Tambah Sekolah Baru"}</div>
+                <div className="sf-title">
+                  {isEdit ? "Edit Sekolah" : "Tambah Sekolah Baru"}
+                </div>
                 <div className="sf-sub">
-                  {isEdit ? `Mengedit: ${existingData?.nama || ""}` : "Tambah unit sekolah baru ke LPIH Malinau"}
+                  {isEdit
+                    ? `Mengedit: ${existingData?.nama || ""}`
+                    : "Tambah unit sekolah baru ke LPIH Malinau"}
                 </div>
               </div>
             </div>
             <div className="sf-actions">
-              <button className="btn-ghost" onClick={() => navigate("/admin/sekolah")}>Batal</button>
+              <button
+                className="btn-ghost"
+                onClick={() => navigate("/admin/sekolah")}
+              >
+                Batal
+              </button>
               <button className="btn-primary" onClick={handleSave}>
                 <IcCheck /> {isEdit ? "Simpan Perubahan" : "Tambah Sekolah"}
               </button>
@@ -238,18 +318,28 @@ export default function AdminSekolahFormPage() {
                 <div className="sf-card-body">
                   <div className="fm-row">
                     <div className="fm-group">
-                      <label className="fm-label">Nama Sekolah <span className="req">*</span></label>
+                      <label className="fm-label">
+                        Nama Sekolah <span className="req">*</span>
+                      </label>
                       <input
                         className="fm-input"
                         value={form.nama}
                         onChange={(e) => set("nama", e.target.value)}
                         placeholder="cth. SD Integral Malinau"
                       />
-                      {errors.nama && <span className="fm-error">{errors.nama}</span>}
+                      {errors.nama && (
+                        <span className="fm-error">{errors.nama}</span>
+                      )}
                     </div>
                     <div className="fm-group">
-                      <label className="fm-label">Jenjang <span className="req">*</span></label>
-                      <select className="fm-select" value={form.jenjang} onChange={(e) => set("jenjang", e.target.value)}>
+                      <label className="fm-label">
+                        Jenjang <span className="req">*</span>
+                      </label>
+                      <select
+                        className="fm-select"
+                        value={form.jenjang}
+                        onChange={(e) => set("jenjang", e.target.value)}
+                      >
                         <option value="TK">TK</option>
                         <option value="SD">SD</option>
                         <option value="SMP">SMP</option>
@@ -267,7 +357,9 @@ export default function AdminSekolahFormPage() {
                       onChange={(e) => set("no_admin_wa", e.target.value)}
                       placeholder="628xxxxxxxxxx"
                     />
-                    <span className="fm-hint">Format internasional tanpa + (cth. 6281234567890)</span>
+                    <span className="fm-hint">
+                      Format internasional tanpa + (cth. 6281234567890)
+                    </span>
                   </div>
                 </div>
               </div>
@@ -282,7 +374,13 @@ export default function AdminSekolahFormPage() {
                   minHeight="280px"
                   showCharCount={false}
                 />
-                <div style={{ padding: "8px 16px 12px", fontSize: ".7rem", color: "#9ca3af" }}>
+                <div
+                  style={{
+                    padding: "8px 16px 12px",
+                    fontSize: ".7rem",
+                    color: "#9ca3af",
+                  }}
+                >
                   Konten ini akan tampil di halaman detail sekolah publik.
                 </div>
               </div>
@@ -315,31 +413,78 @@ export default function AdminSekolahFormPage() {
                       >
                         <option value="">— Tanpa Admin (assign nanti) —</option>
                         {availableAdmins.map((a) => (
-                          <option key={a.id} value={a.id}>{a.nama} ({a.username})</option>
+                          <option key={a.id} value={a.id}>
+                            {a.nama} ({a.username})
+                          </option>
                         ))}
                       </select>
-                      <span className="fm-hint">Hanya admin sekolah yang belum ter-assign ditampilkan</span>
+                      <span className="fm-hint">
+                        Hanya admin sekolah yang belum ter-assign ditampilkan
+                      </span>
                     </>
                   ) : (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 10, background: "#f9fafb", border: "1px solid #f3f4f6", borderRadius: 9, padding: "12px 14px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 10,
+                        background: "#f9fafb",
+                        border: "1px solid #f3f4f6",
+                        borderRadius: 9,
+                        padding: "12px 14px",
+                      }}
+                    >
                       <div style={{ fontSize: ".72rem", color: "#6b7280" }}>
-                        Akun admin baru akan dibuat otomatis dan di-assign ke sekolah ini.
+                        Akun admin baru akan dibuat otomatis dan di-assign ke
+                        sekolah ini.
                       </div>
                       <div className="fm-group">
-                        <label className="fm-label">Nama Lengkap <span className="req">*</span></label>
-                        <input className="fm-input" value={newAdmin.nama} onChange={(e) => setNA("nama", e.target.value)} placeholder="Nama lengkap admin" />
-                        {errors.newNama && <span className="fm-error">{errors.newNama}</span>}
+                        <label className="fm-label">
+                          Nama Lengkap <span className="req">*</span>
+                        </label>
+                        <input
+                          className="fm-input"
+                          value={newAdmin.nama}
+                          onChange={(e) => setNA("nama", e.target.value)}
+                          placeholder="Nama lengkap admin"
+                        />
+                        {errors.newNama && (
+                          <span className="fm-error">{errors.newNama}</span>
+                        )}
                       </div>
                       <div className="fm-row">
                         <div className="fm-group">
-                          <label className="fm-label">Username <span className="req">*</span></label>
-                          <input className="fm-input" value={newAdmin.username} onChange={(e) => setNA("username", e.target.value)} placeholder="username unik" />
-                          {errors.newUsername && <span className="fm-error">{errors.newUsername}</span>}
+                          <label className="fm-label">
+                            Username <span className="req">*</span>
+                          </label>
+                          <input
+                            className="fm-input"
+                            value={newAdmin.username}
+                            onChange={(e) => setNA("username", e.target.value)}
+                            placeholder="username unik"
+                          />
+                          {errors.newUsername && (
+                            <span className="fm-error">
+                              {errors.newUsername}
+                            </span>
+                          )}
                         </div>
                         <div className="fm-group">
-                          <label className="fm-label">Password <span className="req">*</span></label>
-                          <input className="fm-input" type="password" value={newAdmin.password} onChange={(e) => setNA("password", e.target.value)} placeholder="Min. 6 karakter" />
-                          {errors.newPassword && <span className="fm-error">{errors.newPassword}</span>}
+                          <label className="fm-label">
+                            Password <span className="req">*</span>
+                          </label>
+                          <input
+                            className="fm-input"
+                            type="password"
+                            value={newAdmin.password}
+                            onChange={(e) => setNA("password", e.target.value)}
+                            placeholder="Min. 6 karakter"
+                          />
+                          {errors.newPassword && (
+                            <span className="fm-error">
+                              {errors.newPassword}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -350,18 +495,7 @@ export default function AdminSekolahFormPage() {
 
             {/* Kolom kanan */}
             <div>
-              {/* Logo + Foto */}
-              <div className="sf-meta-card">
-                <div className="sf-meta-head">Logo Sekolah</div>
-                <div className="sf-meta-body">
-                  <ImageUpload
-                    label=""
-                    value={form.logo}
-                    onChange={(v) => set("logo", v)}
-                    hint="JPG/PNG, tampil di kartu siswa"
-                  />
-                </div>
-              </div>
+              {/* Foto sekolah saja - logo dihapus karena tidak dipakai di kartu */}
               <div className="sf-meta-card">
                 <div className="sf-meta-head">Foto Sekolah</div>
                 <div className="sf-meta-body">
@@ -369,16 +503,39 @@ export default function AdminSekolahFormPage() {
                     label=""
                     value={form.foto}
                     onChange={(v) => set("foto", v)}
-                    hint="Tampil di halaman publik"
+                    hint="Tampil di halaman publik sekolah"
                   />
                 </div>
               </div>
 
               {/* Info */}
-              <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, padding: "12px 14px" }}>
-                <div style={{ fontSize: ".72rem", fontWeight: 500, color: "#166534", marginBottom: 4 }}>💡 Tips</div>
-                <div style={{ fontSize: ".72rem", color: "#4b7c5b", lineHeight: 1.6 }}>
-                  Logo tampil di kartu siswa. Foto tampil di halaman publik sekolah. Gunakan gambar dengan rasio yang sesuai untuk hasil terbaik.
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: 10,
+                  padding: "12px 14px",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: ".72rem",
+                    fontWeight: 500,
+                    color: "#166534",
+                    marginBottom: 4,
+                  }}
+                >
+                  💡 Tips
+                </div>
+                <div
+                  style={{
+                    fontSize: ".72rem",
+                    color: "#4b7c5b",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  Foto tampil di halaman publik sekolah. Gunakan foto dengan
+                  rasio landscape untuk hasil terbaik.
                 </div>
               </div>
             </div>

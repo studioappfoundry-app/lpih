@@ -15,14 +15,14 @@
  *   paid >= nominal → "Lunas"
  */
 
-import { useCallback } from 'react';
-import useDB from './useDB';
+import { useCallback } from "react";
+import useDB from "./useDB";
 import {
   getBulanTahunAjaran,
   getBulanDariSampaiJuni,
   getBulanSekarang,
   getTanggalHariIni,
-} from '../utils/formatters';
+} from "../utils/formatters";
 
 const useTagihan = () => {
   const db = useDB();
@@ -39,7 +39,8 @@ const useTagihan = () => {
    */
   const getPaidAmount = useCallback(
     (siswaId, bulan, allHistory = null) => {
-      const history = allHistory ?? db.findWhere('history_spp', { siswa_id: siswaId });
+      const history =
+        allHistory ?? db.findWhere("history_spp", { siswa_id: siswaId });
       let total = 0;
       for (const h of history) {
         for (const item of h.items || []) {
@@ -50,7 +51,7 @@ const useTagihan = () => {
       }
       return total;
     },
-    [db]
+    [db],
   );
 
   /**
@@ -61,10 +62,10 @@ const useTagihan = () => {
    * @returns {'Lunas'|'Kurang'|'Belum Bayar'}
    */
   const computeStatus = useCallback((nominal, paid) => {
-    if (nominal === 0) return 'Lunas'; // bebas SPP
-    if (paid === 0) return 'Belum Bayar';
-    if (paid < nominal) return 'Kurang';
-    return 'Lunas';
+    if (nominal === 0) return "Lunas"; // bebas SPP
+    if (paid === 0) return "Belum Bayar";
+    if (paid < nominal) return "Kurang";
+    return "Lunas";
   }, []);
 
   /**
@@ -78,15 +79,16 @@ const useTagihan = () => {
   const getTagihanWithStatus = useCallback(
     (siswaId, tahunAjaran) => {
       // Ambil semua history untuk siswa ini (sekali, untuk efisiensi)
-      const history = db.findWhere('history_spp', { siswa_id: siswaId });
+      const history = db.findWhere("history_spp", { siswa_id: siswaId });
 
       // Tagihan aktif tahun ajaran ini
-      const tagihan = db.findWhere('tagihan', { siswa_id: siswaId })
+      const tagihan = db
+        .findWhere("tagihan", { siswa_id: siswaId })
         .filter((t) => t.tahun_ajaran === tahunAjaran)
         .sort((a, b) => a.bulan.localeCompare(b.bulan));
 
       // Tagihan arsip (tahun sebelumnya yang belum lunas)
-      const arsip = db.findWhere('tagihan_arsip', { siswa_id: siswaId });
+      const arsip = db.findWhere("tagihan_arsip", { siswa_id: siswaId });
 
       const mapTagihan = (t) => {
         const paid = getPaidAmount(siswaId, t.bulan, history);
@@ -104,7 +106,7 @@ const useTagihan = () => {
         arsip: arsip.map(mapTagihan),
       };
     },
-    [db, getPaidAmount, computeStatus]
+    [db, getPaidAmount, computeStatus],
   );
 
   /**
@@ -119,9 +121,9 @@ const useTagihan = () => {
     (siswaId, tahunAjaran) => {
       const { tagihan, arsip } = getTagihanWithStatus(siswaId, tahunAjaran);
       const semua = [...arsip, ...tagihan]; // arsip duluan (lebih lama)
-      return semua.filter((t) => t.statusLabel !== 'Lunas');
+      return semua.filter((t) => t.statusLabel !== "Lunas");
     },
-    [getTagihanWithStatus]
+    [getTagihanWithStatus],
   );
 
   /**
@@ -135,7 +137,7 @@ const useTagihan = () => {
       const outstanding = getTagihanOutstanding(siswaId, tahunAjaran);
       return outstanding.reduce((sum, t) => sum + t.sisa, 0);
     },
-    [getTagihanOutstanding]
+    [getTagihanOutstanding],
   );
 
   // ─── Generate Tagihan ─────────────────────────────────────
@@ -158,10 +160,10 @@ const useTagihan = () => {
       let count = 0;
       for (const bulan of bulanList) {
         // Cek apakah tagihan sudah ada untuk bulan ini
-        const existing = db.findOne('tagihan', { siswa_id: siswaId, bulan });
+        const existing = db.findOne("tagihan", { siswa_id: siswaId, bulan });
         if (!existing) {
-          db.insert('tagihan', {
-            id: db.generateId('t'),
+          db.insert("tagihan", {
+            id: db.generateId("t"),
             siswa_id: siswaId,
             bulan,
             nominal,
@@ -173,7 +175,7 @@ const useTagihan = () => {
 
       return { success: true, count };
     },
-    [db]
+    [db],
   );
 
   /**
@@ -190,17 +192,19 @@ const useTagihan = () => {
    */
   const overrideNominal = useCallback(
     (siswaId, nominalBaru, tahunAjaran, startBulan) => {
-      const bulanList = getBulanDariSampaiJuni(startBulan, tahunAjaran);
+      // Selalu default ke bulan sekarang jika startBulan tidak diberikan
+      const mulai = startBulan || getBulanSekarang();
+      const bulanList = getBulanDariSampaiJuni(mulai, tahunAjaran);
 
-      // Hapus tagihan dari startBulan → Juni untuk siswa ini
+      // Hapus tagihan dari mulai → Juni untuk siswa ini
       let deleted = 0;
-      const semuaTagihan = db.findWhere('tagihan', {
+      const semuaTagihan = db.findWhere("tagihan", {
         siswa_id: siswaId,
         tahun_ajaran: tahunAjaran,
       });
       for (const t of semuaTagihan) {
         if (bulanList.includes(t.bulan)) {
-          db.remove('tagihan', t.id);
+          db.remove("tagihan", t.id);
           deleted++;
         }
       }
@@ -208,8 +212,8 @@ const useTagihan = () => {
       // Generate ulang dengan nominal baru
       let created = 0;
       for (const bulan of bulanList) {
-        db.insert('tagihan', {
-          id: db.generateId('t'),
+        db.insert("tagihan", {
+          id: db.generateId("t"),
           siswa_id: siswaId,
           bulan,
           nominal: nominalBaru,
@@ -220,7 +224,7 @@ const useTagihan = () => {
 
       return { success: true, deleted, created };
     },
-    [db]
+    [db],
   );
 
   /**
@@ -234,9 +238,9 @@ const useTagihan = () => {
    */
   const setNominalBulk = useCallback(
     (sekolahId, nominal, tahunAjaran, startBulan) => {
-      const siswaAktif = db.findWhere('siswa', {
+      const siswaAktif = db.findWhere("siswa", {
         sekolah_id: sekolahId,
-        status: 'aktif',
+        status: "aktif",
       });
 
       for (const siswa of siswaAktif) {
@@ -245,7 +249,7 @@ const useTagihan = () => {
 
       return { success: true, siswaCount: siswaAktif.length };
     },
-    [db, overrideNominal]
+    [db, overrideNominal],
   );
 
   // ─── Tagihan Arsip ────────────────────────────────────────
@@ -260,9 +264,9 @@ const useTagihan = () => {
    * @returns {{ success: boolean, count: number }}
    */
   const arsipkanTagihan = useCallback(
-    (siswaId, tahunAjaran, kategori = 'siswa_lulus') => {
-      const history = db.findWhere('history_spp', { siswa_id: siswaId });
-      const tagihan = db.findWhere('tagihan', {
+    (siswaId, tahunAjaran, kategori = "siswa_lulus") => {
+      const history = db.findWhere("history_spp", { siswa_id: siswaId });
+      const tagihan = db.findWhere("tagihan", {
         siswa_id: siswaId,
         tahun_ajaran: tahunAjaran,
       });
@@ -272,8 +276,8 @@ const useTagihan = () => {
         const paid = getPaidAmount(siswaId, t.bulan, history);
         if (paid < t.nominal) {
           // Belum lunas → pindah ke arsip
-          db.insert('tagihan_arsip', {
-            id: db.generateId('ta'),
+          db.insert("tagihan_arsip", {
+            id: db.generateId("ta"),
             siswa_id: siswaId,
             bulan: t.bulan,
             nominal: t.nominal,
@@ -282,12 +286,12 @@ const useTagihan = () => {
           });
           count++;
         }
-        db.remove('tagihan', t.id);
+        db.remove("tagihan", t.id);
       }
 
       return { success: true, count };
     },
-    [db, getPaidAmount]
+    [db, getPaidAmount],
   );
 
   // ─── Dashboard Stats ──────────────────────────────────────
@@ -300,9 +304,9 @@ const useTagihan = () => {
    */
   const getTotalTunggakanSekolah = useCallback(
     (sekolahId, tahunAjaran) => {
-      const siswa = db.findWhere('siswa', {
+      const siswa = db.findWhere("siswa", {
         sekolah_id: sekolahId,
-        status: 'aktif',
+        status: "aktif",
       });
 
       let total = 0;
@@ -311,7 +315,7 @@ const useTagihan = () => {
       }
       return total;
     },
-    [db, getTotalTunggakan]
+    [db, getTotalTunggakan],
   );
 
   /**
@@ -323,15 +327,17 @@ const useTagihan = () => {
   const getPemasukanPerBulan = useCallback(
     (sekolahId, tahunAjaran) => {
       const bulanList = getBulanTahunAjaran(tahunAjaran);
-      const allHistory = db.getAll('history_spp');
+      const allHistory = db.getAll("history_spp");
 
       // Filter history berdasarkan sekolah jika bukan SA
       let filteredHistory = allHistory;
       if (sekolahId) {
         const siswaIds = db
-          .findWhere('siswa', { sekolah_id: sekolahId })
+          .findWhere("siswa", { sekolah_id: sekolahId })
           .map((s) => s.id);
-        filteredHistory = allHistory.filter((h) => siswaIds.includes(h.siswa_id));
+        filteredHistory = allHistory.filter((h) =>
+          siswaIds.includes(h.siswa_id),
+        );
       }
 
       return bulanList.map((bulan) => {
@@ -346,7 +352,7 @@ const useTagihan = () => {
         return { bulan, total };
       });
     },
-    [db]
+    [db],
   );
 
   /**
@@ -359,9 +365,9 @@ const useTagihan = () => {
    */
   const getTopTunggakan = useCallback(
     (sekolahId, tahunAjaran) => {
-      const siswa = db.findWhere('siswa', {
+      const siswa = db.findWhere("siswa", {
         sekolah_id: sekolahId,
-        status: 'aktif',
+        status: "aktif",
       });
 
       const withTunggakan = siswa.map((s) => ({
@@ -374,7 +380,7 @@ const useTagihan = () => {
         .sort((a, b) => b.tunggakan - a.tunggakan)
         .slice(0, 5);
     },
-    [db, getTotalTunggakan]
+    [db, getTotalTunggakan],
   );
 
   return {

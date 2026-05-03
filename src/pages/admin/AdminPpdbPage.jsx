@@ -2,27 +2,25 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../components/admin/AdminLayout";
 import useAdminAuth from "../../hooks/useAdminAuth";
+import useBackupRestore from "../../hooks/useBackupRestore";
 import useDB from "../../hooks/useDB";
 import Modal from "../../components/ui/Modal";
 import { useToast } from "../../components/ui/Toast";
 
 // ─── CSS (konten halaman saja, layout di AdminLayout) ────────────────────────
 const pageCss = `
-  .pg-ppdb { padding: 26px 26px 56px; flex: 1; overflow-x: hidden; }
+  .pg-ppdb { padding: 26px 26px 56px; flex: 1; }
   @media (max-width: 640px) { .pg-ppdb { padding: 18px 14px 48px; } }
 
   .pg-title { font-family: 'Lora', serif; font-size: 1.3rem; font-weight: 600; color: #111827; }
   .pg-sub   { font-size: .77rem; color: #9ca3af; margin-top: 3px; font-weight: 300; }
 
   /* Stats */
-  .pp-stats { display: flex; gap: 12px; margin: 18px 0 20px; flex-wrap: wrap; }
-  .pp-stat {
-    background: #fff; border: 1px solid #f3f4f6; border-radius: 10px;
-    padding: 12px 18px; display: flex; align-items: center; gap: 12px; min-width: 130px;
-  }
-  .pp-stat-val { font-family: 'Lora', serif; font-size: 1.5rem; font-weight: 600; line-height: 1; }
-  .pp-stat-lbl { font-size: .68rem; color: #6b7280; margin-top: 3px; }
-  .pp-stat-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .tm-stats { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+  .tm-stat { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #f3f4f6; border-radius: 10px; padding: 10px 16px; flex: 1; min-width: 130px; }
+  .tm-stat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .tm-stat-val { font-family: 'Lora', serif; font-size: 1.15rem; font-weight: 600; color: #111827; }
+  .tm-stat-lbl { font-size: .7rem; color: #9ca3af; margin-top: 1px; }
 
   /* Toolbar */
   .pp-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -173,35 +171,92 @@ const pageCss = `
 
 // ─── ICONS ────────────────────────────────────────────────────────────────────
 const IcEye = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+  <svg
+    width="13"
+    height="13"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+    <circle cx="12" cy="12" r="3" />
   </svg>
 );
 const IcCheck = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="13"
+    height="13"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <polyline points="20 6 9 17 4 12" />
   </svg>
 );
 const IcX = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+  <svg
+    width="13"
+    height="13"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+  >
     <path d="M18 6 6 18M6 6l12 12" />
   </svg>
 );
 const IcTrash = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14H6L5 6" />
+  <svg
+    width="13"
+    height="13"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <polyline points="3 6 5 6 21 6" />
+    <path d="M19 6l-1 14H6L5 6" />
     <path d="M10 11v6M14 11v6M9 6V4h6v2" />
   </svg>
 );
 const IcSearch = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+  <svg
+    width="13"
+    height="13"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
   </svg>
 );
 const IcDownload = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-    <polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+    <polyline points="7 10 12 15 17 10" />
+    <line x1="12" y1="15" x2="12" y2="3" />
   </svg>
 );
 const IcWa = () => (
@@ -226,7 +281,11 @@ function StatusBadge({ status }) {
 
 function fmtDate(str) {
   if (!str) return "-";
-  return new Date(str).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  return new Date(str).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 function fmtTglLahir(str) {
@@ -240,7 +299,13 @@ function fmtTglLahir(str) {
 }
 
 // ─── MODAL DETAIL PENDAFTAR ───────────────────────────────────────────────────
-function ModalDetailPendaftar({ data, sekolahList, onClose, onUpdateStatus, onDelete }) {
+function ModalDetailPendaftar({
+  data,
+  sekolahList,
+  onClose,
+  onUpdateStatus,
+  onDelete,
+}) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const sekolah = sekolahList.find((s) => s.id === data.sekolah_id);
   const isPending = data.status === "pending";
@@ -261,7 +326,10 @@ function ModalDetailPendaftar({ data, sekolahList, onClose, onUpdateStatus, onDe
           <div className="status-row">
             <span className="status-label">Status saat ini:</span>
             <StatusBadge status={data.status} />
-            <span className="td-m" style={{ marginLeft: "auto", fontSize: ".7rem" }}>
+            <span
+              className="td-m"
+              style={{ marginLeft: "auto", fontSize: ".7rem" }}
+            >
               Daftar: {fmtDate(data.created_at)}
             </span>
           </div>
@@ -276,7 +344,9 @@ function ModalDetailPendaftar({ data, sekolahList, onClose, onUpdateStatus, onDe
               </div>
               <div className="det-item">
                 <div className="det-lbl">Jenis Kelamin</div>
-                <div className="det-val">{data.jenis_kelamin === "L" ? "Laki-laki" : "Perempuan"}</div>
+                <div className="det-val">
+                  {data.jenis_kelamin === "L" ? "Laki-laki" : "Perempuan"}
+                </div>
               </div>
               <div className="det-item">
                 <div className="det-lbl">Tanggal Lahir</div>
@@ -299,7 +369,9 @@ function ModalDetailPendaftar({ data, sekolahList, onClose, onUpdateStatus, onDe
             <div className="det-grid">
               <div className="det-item">
                 <div className="det-lbl">Jenjang</div>
-                <div className="det-val"><JBadge j={data.jenjang} /></div>
+                <div className="det-val">
+                  <JBadge j={data.jenjang} />
+                </div>
               </div>
               <div className="det-item">
                 <div className="det-lbl">Sekolah</div>
@@ -331,7 +403,13 @@ function ModalDetailPendaftar({ data, sekolahList, onClose, onUpdateStatus, onDe
                     href={`https://wa.me/${data.no_wa}`}
                     target="_blank"
                     rel="noreferrer"
-                    style={{ color: "#1a3a2a", textDecoration: "none", display: "flex", alignItems: "center", gap: 5 }}
+                    style={{
+                      color: "#1a3a2a",
+                      textDecoration: "none",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 5,
+                    }}
                   >
                     <IcWa /> {data.no_wa}
                   </a>
@@ -343,11 +421,15 @@ function ModalDetailPendaftar({ data, sekolahList, onClose, onUpdateStatus, onDe
       ) : (
         /* Konfirmasi hapus — muncul di dalam modal yang sama */
         <div className="conf-del-box">
-          <div className="conf-del-icon"><IcTrash /></div>
+          <div className="conf-del-icon">
+            <IcTrash />
+          </div>
           <div className="conf-del-title">Hapus Data Pendaftar</div>
           <p className="conf-del-sub">
-            Data pendaftar <strong>"{data.nama_lengkap}"</strong> akan dihapus secara permanen.
-            <br />Tindakan ini tidak dapat dibatalkan.
+            Data pendaftar <strong>"{data.nama_lengkap}"</strong> akan dihapus
+            secara permanen.
+            <br />
+            Tindakan ini tidak dapat dibatalkan.
           </p>
         </div>
       )}
@@ -355,22 +437,33 @@ function ModalDetailPendaftar({ data, sekolahList, onClose, onUpdateStatus, onDe
       <Modal.Footer>
         {!confirmDelete ? (
           <>
-            <button className="mf-btn del" onClick={() => setConfirmDelete(true)}>
+            <button
+              className="mf-btn del"
+              onClick={() => setConfirmDelete(true)}
+            >
               <IcTrash /> Hapus
             </button>
             <div style={{ flex: 1 }} />
-            <button className="mf-btn cancel" onClick={onClose}>Tutup</button>
+            <button className="mf-btn cancel" onClick={onClose}>
+              Tutup
+            </button>
             {isPending && (
               <>
                 <button
                   className="mf-btn reject"
-                  onClick={() => { onUpdateStatus(data.id, "ditolak"); onClose(); }}
+                  onClick={() => {
+                    onUpdateStatus(data.id, "ditolak");
+                    onClose();
+                  }}
                 >
                   <IcX /> Tolak
                 </button>
                 <button
                   className="mf-btn accept"
-                  onClick={() => { onUpdateStatus(data.id, "diterima"); onClose(); }}
+                  onClick={() => {
+                    onUpdateStatus(data.id, "diterima");
+                    onClose();
+                  }}
                 >
                   <IcCheck /> Terima
                 </button>
@@ -379,7 +472,10 @@ function ModalDetailPendaftar({ data, sekolahList, onClose, onUpdateStatus, onDe
             {isDitolak && (
               <button
                 className="mf-btn re-accept"
-                onClick={() => { onUpdateStatus(data.id, "diterima"); onClose(); }}
+                onClick={() => {
+                  onUpdateStatus(data.id, "diterima");
+                  onClose();
+                }}
               >
                 <IcCheck /> Terima Kembali
               </button>
@@ -387,10 +483,18 @@ function ModalDetailPendaftar({ data, sekolahList, onClose, onUpdateStatus, onDe
           </>
         ) : (
           <>
-            <button className="mf-btn cancel" onClick={() => setConfirmDelete(false)}>Batal</button>
+            <button
+              className="mf-btn cancel"
+              onClick={() => setConfirmDelete(false)}
+            >
+              Batal
+            </button>
             <button
               className="mf-btn del"
-              onClick={() => { onDelete(data.id); onClose(); }}
+              onClick={() => {
+                onDelete(data.id);
+                onClose();
+              }}
             >
               <IcTrash /> Ya, Hapus
             </button>
@@ -412,15 +516,20 @@ function ModalHapusPendaftar({ nama, onClose, onConfirm }) {
     >
       <style>{pageCss}</style>
       <div className="conf-del-box">
-        <div className="conf-del-icon"><IcTrash /></div>
+        <div className="conf-del-icon">
+          <IcTrash />
+        </div>
         <div className="conf-del-title">Konfirmasi Hapus</div>
         <p className="conf-del-sub">
           Data pendaftar <strong>"{nama}"</strong> akan dihapus secara permanen.
-          <br />Tindakan ini tidak dapat dibatalkan.
+          <br />
+          Tindakan ini tidak dapat dibatalkan.
         </p>
       </div>
       <Modal.Footer>
-        <button className="mf-btn cancel" onClick={onClose}>Batal</button>
+        <button className="mf-btn cancel" onClick={onClose}>
+          Batal
+        </button>
         <button className="mf-btn del" onClick={onConfirm}>
           <IcTrash /> Ya, Hapus
         </button>
@@ -435,33 +544,73 @@ function SplitButtonPPDB({ row, onDetail, onTerima, onTolak, onDelete }) {
   const ref = useRef(null);
   useEffect(() => {
     if (!open) return;
-    const fn = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const fn = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
     document.addEventListener("mousedown", fn);
     return () => document.removeEventListener("mousedown", fn);
   }, [open]);
   const close = () => setOpen(false);
   return (
     <div className="pp-split-wrap" ref={ref}>
-      <button className="pp-split-main" onClick={() => { close(); onDetail(row); }}>
+      <button
+        className="pp-split-main"
+        onClick={() => {
+          close();
+          onDetail(row);
+        }}
+      >
         <IcEye /> Detail
       </button>
-      <button className={`pp-split-caret${open ? " open" : ""}`} onClick={() => setOpen(o => !o)} title="Aksi lainnya">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M6 9l6 6 6-6" /></svg>
+      <button
+        className={`pp-split-caret${open ? " open" : ""}`}
+        onClick={() => setOpen((o) => !o)}
+        title="Aksi lainnya"
+      >
+        <svg
+          width="11"
+          height="11"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
       </button>
       {open && (
         <div className="pp-split-dropdown">
           {row.status === "pending" && (
             <>
-              <button className="pp-dd-item success" onClick={() => { close(); onTerima(row.id); }}>
+              <button
+                className="pp-dd-item success"
+                onClick={() => {
+                  close();
+                  onTerima(row.id);
+                }}
+              >
                 <IcCheck /> Terima
               </button>
-              <button className="pp-dd-item warn" onClick={() => { close(); onTolak(row.id); }}>
+              <button
+                className="pp-dd-item warn"
+                onClick={() => {
+                  close();
+                  onTolak(row.id);
+                }}
+              >
                 <IcX /> Tolak
               </button>
               <div className="pp-dd-div" />
             </>
           )}
-          <button className="pp-dd-item danger" onClick={() => { close(); onDelete(row); }}>
+          <button
+            className="pp-dd-item danger"
+            onClick={() => {
+              close();
+              onDelete(row);
+            }}
+          >
             <IcTrash /> Hapus
           </button>
         </div>
@@ -503,11 +652,11 @@ export default function AdminPpdbPage() {
   const [filterStatus, setFilterStatus] = useState("semua");
   const [filterJenjang, setFilterJenjang] = useState("semua");
   const [filterSekolah, setFilterSekolah] = useState(
-    isSA ? "semua" : sekolahIdAdmin ?? "semua"
+    isSA ? "semua" : (sekolahIdAdmin ?? "semua"),
   );
 
   // ── Modal state ──────────────────────────────────────────────────────────
-  const [modalDetail, setModalDetail] = useState(null);   // row data
+  const [modalDetail, setModalDetail] = useState(null); // row data
   const [deleteTarget, setDeleteTarget] = useState(null); // row data
 
   // ── Derived data ─────────────────────────────────────────────────────────
@@ -516,26 +665,28 @@ export default function AdminPpdbPage() {
     : ppdbList.filter((p) => p.sekolah_id === sekolahIdAdmin);
 
   const filtered = scopedPpdb.filter((p) => {
-    const byStatus  = filterStatus  === "semua" || p.status     === filterStatus;
-    const byJenjang = filterJenjang === "semua" || p.jenjang    === filterJenjang;
-    const bySekolah = filterSekolah === "semua" || p.sekolah_id === filterSekolah;
+    const byStatus = filterStatus === "semua" || p.status === filterStatus;
+    const byJenjang = filterJenjang === "semua" || p.jenjang === filterJenjang;
+    const bySekolah =
+      filterSekolah === "semua" || p.sekolah_id === filterSekolah;
     const q = search.toLowerCase();
-    const bySearch  = !q
-      || p.nama_lengkap.toLowerCase().includes(q)
-      || p.nama_ayah?.toLowerCase().includes(q)
-      || p.nama_ibu?.toLowerCase().includes(q);
+    const bySearch =
+      !q ||
+      p.nama_lengkap.toLowerCase().includes(q) ||
+      p.nama_ayah?.toLowerCase().includes(q) ||
+      p.nama_ibu?.toLowerCase().includes(q);
     return byStatus && byJenjang && bySekolah && bySearch;
   });
 
-  const statPending  = scopedPpdb.filter((p) => p.status === "pending").length;
+  const statPending = scopedPpdb.filter((p) => p.status === "pending").length;
   const statDiterima = scopedPpdb.filter((p) => p.status === "diterima").length;
-  const statDitolak  = scopedPpdb.filter((p) => p.status === "ditolak").length;
+  const statDitolak = scopedPpdb.filter((p) => p.status === "ditolak").length;
 
   const sekolahNama = (id) => sekolahList.find((s) => s.id === id)?.nama ?? "-";
 
   // ── Actions ──────────────────────────────────────────────────────────────
   const handleUpdateStatus = (id, status) => {
-    const updated = ppdbList.map((p) => p.id === id ? { ...p, status } : p);
+    const updated = ppdbList.map((p) => (p.id === id ? { ...p, status } : p));
     db.updateById?.("ppdb", id, { status });
     setPpdbList(updated);
     if (status === "diterima") toast.success("✓ Pendaftar diterima");
@@ -556,18 +707,38 @@ export default function AdminPpdbPage() {
   if (!auth.isAuthenticated()) return null;
 
   const adminSession = auth.getAdminSession();
-  const adminData = { nama: adminSession?.nama ?? "Admin", role: adminSession?.role ?? "admin_sekolah", sekolah_id: adminSession?.sekolah_id ?? null };
-  const handleLogout = () => { auth.logout(); window.location.href = "/admin"; };
+  const adminData = {
+    nama: adminSession?.nama ?? "Admin",
+    role: adminSession?.role ?? "admin_sekolah",
+    sekolah_id: adminSession?.sekolah_id ?? null,
+  };
+  const handleLogout = () => {
+    auth.logout();
+    window.location.href = "/admin";
+  };
+  const { handleBackup, handleRestore } = useBackupRestore();
 
   return (
-    <AdminLayout activePage="ppdb" admin={adminData} onLogout={handleLogout}>
+    <AdminLayout
+      activePage="ppdb"
+      admin={adminData}
+      onLogout={handleLogout}
+      onBackup={isSA ? handleBackup : undefined}
+      onRestore={isSA ? handleRestore : undefined}
+    >
       <style>{pageCss}</style>
       <div className="pg-ppdb">
-
         {/* Header */}
         <div
           className="fu fu1"
-          style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 4 }}
+          style={{
+            display: "flex",
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            gap: 12,
+            flexWrap: "wrap",
+            marginBottom: 4,
+          }}
         >
           <div>
             <div className="pg-title">Manajemen PPDB</div>
@@ -576,41 +747,51 @@ export default function AdminPpdbPage() {
               {!isSA && ` · ${sekolahNama(sekolahIdAdmin)}`}
             </div>
           </div>
-          <button className="pp-btn outline" onClick={handleExport} style={{ height: 36 }}>
+          <button
+            className="pp-btn outline"
+            onClick={handleExport}
+            style={{ height: 36 }}
+          >
             <IcDownload /> Export Excel
           </button>
         </div>
 
         {/* Stats */}
-        <div className="pp-stats fu fu2">
-          <div className="pp-stat">
-            <div className="pp-stat-dot" style={{ background: "#f59e0b" }} />
+        <div className="tm-stats fu fu2">
+          <div className="tm-stat">
+            <div className="tm-stat-dot" style={{ background: "#f59e0b" }} />
             <div>
-              <div className="pp-stat-val" style={{ color: "#92400e" }}>{statPending}</div>
-              <div className="pp-stat-lbl">Pending</div>
+              <div className="tm-stat-val" style={{ color: "#92400e" }}>
+                {statPending}
+              </div>
+              <div className="tm-stat-lbl">Pending</div>
             </div>
           </div>
-          <div className="pp-stat">
-            <div className="pp-stat-dot" style={{ background: "#16a34a" }} />
+          <div className="tm-stat">
+            <div className="tm-stat-dot" style={{ background: "#16a34a" }} />
             <div>
-              <div className="pp-stat-val" style={{ color: "#166534" }}>{statDiterima}</div>
-              <div className="pp-stat-lbl">Diterima</div>
+              <div className="tm-stat-val" style={{ color: "#166534" }}>
+                {statDiterima}
+              </div>
+              <div className="tm-stat-lbl">Diterima</div>
             </div>
           </div>
-          <div className="pp-stat">
-            <div className="pp-stat-dot" style={{ background: "#dc2626" }} />
+          <div className="tm-stat">
+            <div className="tm-stat-dot" style={{ background: "#dc2626" }} />
             <div>
-              <div className="pp-stat-val" style={{ color: "#991b1b" }}>{statDitolak}</div>
-              <div className="pp-stat-lbl">Ditolak</div>
+              <div className="tm-stat-val" style={{ color: "#991b1b" }}>
+                {statDitolak}
+              </div>
+              <div className="tm-stat-lbl">Ditolak</div>
             </div>
           </div>
-          <div className="pp-stat">
-            <div className="pp-stat-dot" style={{ background: "#6b7280" }} />
+          <div className="tm-stat">
+            <div className="tm-stat-dot" style={{ background: "#6b7280" }} />
             <div>
-              <div className="pp-stat-val" style={{ color: "#111827" }}>
+              <div className="tm-stat-val" style={{ color: "#111827" }}>
                 {statPending + statDiterima + statDitolak}
               </div>
-              <div className="pp-stat-lbl">Total</div>
+              <div className="tm-stat-lbl">Total</div>
             </div>
           </div>
         </div>
@@ -618,7 +799,9 @@ export default function AdminPpdbPage() {
         {/* Toolbar */}
         <div className="pp-toolbar fu fu3">
           <div className="pp-search-wrap">
-            <div className="pp-search-icon"><IcSearch /></div>
+            <div className="pp-search-icon">
+              <IcSearch />
+            </div>
             <input
               className="pp-search"
               placeholder="Cari nama pendaftar…"
@@ -627,14 +810,22 @@ export default function AdminPpdbPage() {
             />
           </div>
 
-          <select className="pp-select" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+          <select
+            className="pp-select"
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+          >
             <option value="semua">Semua Status</option>
             <option value="pending">Pending</option>
             <option value="diterima">Diterima</option>
             <option value="ditolak">Ditolak</option>
           </select>
 
-          <select className="pp-select" value={filterJenjang} onChange={(e) => setFilterJenjang(e.target.value)}>
+          <select
+            className="pp-select"
+            value={filterJenjang}
+            onChange={(e) => setFilterJenjang(e.target.value)}
+          >
             <option value="semua">Semua Jenjang</option>
             <option value="TK">TK</option>
             <option value="SD">SD</option>
@@ -643,10 +834,16 @@ export default function AdminPpdbPage() {
           </select>
 
           {isSA && (
-            <select className="pp-select" value={filterSekolah} onChange={(e) => setFilterSekolah(e.target.value)}>
+            <select
+              className="pp-select"
+              value={filterSekolah}
+              onChange={(e) => setFilterSekolah(e.target.value)}
+            >
               <option value="semua">Semua Sekolah</option>
               {sekolahList.map((s) => (
-                <option key={s.id} value={s.id}>{s.nama}</option>
+                <option key={s.id} value={s.id}>
+                  {s.nama}
+                </option>
               ))}
             </select>
           )}
@@ -673,7 +870,9 @@ export default function AdminPpdbPage() {
                       <div className="pp-empty">
                         <div className="pp-empty-icon">📋</div>
                         <div className="pp-empty-txt">
-                          {search || filterStatus !== "semua" || filterJenjang !== "semua"
+                          {search ||
+                          filterStatus !== "semua" ||
+                          filterJenjang !== "semua"
                             ? "Tidak ada data yang cocok dengan filter."
                             : "Belum ada pendaftar PPDB."}
                         </div>
@@ -686,13 +885,20 @@ export default function AdminPpdbPage() {
                       <td>
                         <div style={{ fontWeight: 500 }}>{p.nama_lengkap}</div>
                         <div className="td-m">
-                          {p.jenis_kelamin === "L" ? "Laki-laki" : "Perempuan"} · {p.kota_lahir}
+                          {p.jenis_kelamin === "L" ? "Laki-laki" : "Perempuan"}{" "}
+                          · {p.kota_lahir}
                         </div>
                       </td>
-                      <td><JBadge j={p.jenjang} /></td>
-                      {isSA && <td className="td-m">{sekolahNama(p.sekolah_id)}</td>}
+                      <td>
+                        <JBadge j={p.jenjang} />
+                      </td>
+                      {isSA && (
+                        <td className="td-m">{sekolahNama(p.sekolah_id)}</td>
+                      )}
                       <td className="td-m">{fmtDate(p.created_at)}</td>
-                      <td><StatusBadge status={p.status} /></td>
+                      <td>
+                        <StatusBadge status={p.status} />
+                      </td>
                       <td>
                         <SplitButtonPPDB
                           row={p}
@@ -711,13 +917,28 @@ export default function AdminPpdbPage() {
 
           {/* Footer tabel */}
           {filtered.length > 0 && (
-            <div style={{ padding: "10px 16px", borderTop: "1px solid #f9fafb", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-              <span className="td-m">{filtered.length} pendaftar ditampilkan</span>
+            <div
+              style={{
+                padding: "10px 16px",
+                borderTop: "1px solid #f9fafb",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 8,
+              }}
+            >
+              <span className="td-m">
+                {filtered.length} pendaftar ditampilkan
+              </span>
               {filterStatus === "semua" && (
                 <span className="td-m">
-                  Pending: {filtered.filter((p) => p.status === "pending").length} ·{" "}
-                  Diterima: {filtered.filter((p) => p.status === "diterima").length} ·{" "}
-                  Ditolak: {filtered.filter((p) => p.status === "ditolak").length}
+                  Pending:{" "}
+                  {filtered.filter((p) => p.status === "pending").length} ·{" "}
+                  Diterima:{" "}
+                  {filtered.filter((p) => p.status === "diterima").length} ·{" "}
+                  Ditolak:{" "}
+                  {filtered.filter((p) => p.status === "ditolak").length}
                 </span>
               )}
             </div>

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../components/admin/AdminLayout";
 import useAdminAuth from "../../hooks/useAdminAuth";
+import useBackupRestore from "../../hooks/useBackupRestore";
 import Modal from "../../components/ui/Modal";
 import { useToast } from "../../components/ui/Toast";
 import useDB from "../../hooks/useDB";
@@ -99,105 +100,287 @@ const INITIAL_TESTIMONI = [
 // ─── ICONS ────────────────────────────────────────────────────────────────────
 const Ic = {
   dash: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
-      <rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" />
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="3" width="7" height="7" />
+      <rect x="14" y="3" width="7" height="7" />
+      <rect x="14" y="14" width="7" height="7" />
+      <rect x="3" y="14" width="7" height="7" />
     </svg>
   ),
   siswa: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
       <circle cx="9" cy="7" r="4" />
       <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
     </svg>
   ),
   spp: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" />
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <line x1="2" y1="10" x2="22" y2="10" />
     </svg>
   ),
   ppdb: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
       <polyline points="14 2 14 8 20 8" />
     </svg>
   ),
   sekolah: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
       <polyline points="9 22 9 12 15 12 15 22" />
     </svg>
   ),
   artikel: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 4h16v16H4z" /><line x1="8" y1="8" x2="16" y2="8" />
-      <line x1="8" y1="12" x2="16" y2="12" /><line x1="8" y1="16" x2="12" y2="16" />
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 4h16v16H4z" />
+      <line x1="8" y1="8" x2="16" y2="8" />
+      <line x1="8" y1="12" x2="16" y2="12" />
+      <line x1="8" y1="16" x2="12" y2="16" />
     </svg>
   ),
   testi: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
     </svg>
   ),
   user: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
     </svg>
   ),
   settings: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
     </svg>
   ),
   menu: () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <line x1="3" y1="6" x2="21" y2="6" />
+      <line x1="3" y1="12" x2="21" y2="12" />
+      <line x1="3" y1="18" x2="21" y2="18" />
     </svg>
   ),
   x: () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+    >
       <path d="M18 6 6 18M6 6l12 12" />
     </svg>
   ),
   chevron: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
       <polyline points="6 9 12 15 18 9" />
     </svg>
   ),
   logout: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
     </svg>
   ),
   check: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polyline points="20 6 9 17 4 12" />
     </svg>
   ),
   ban: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10" /><line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
     </svg>
   ),
   trash: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-      <path d="M10 11v6M14 11v6" /><path d="M9 6V4h6v2" />
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6M14 11v6" />
+      <path d="M9 6V4h6v2" />
     </svg>
   ),
   eye: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
     </svg>
   ),
   star: (filled) => (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill={filled ? "#f59e0b" : "none"} stroke={filled ? "#f59e0b" : "#d1d5db"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill={filled ? "#f59e0b" : "none"}
+      stroke={filled ? "#f59e0b" : "#d1d5db"}
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
     </svg>
   ),
   filter: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
     </svg>
   ),
@@ -209,22 +392,38 @@ const Ic = {
   ),
 };
 function getInitials(nama) {
-  return nama.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
+  return nama
+    .split(" ")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 }
 function getSekolah(item) {
   if (item.sekolah_id) {
-    return MOCK_SEKOLAH.find(s => s.id === item.sekolah_id) || { nama: item.peran || "—", jenjang: "" };
+    return (
+      MOCK_SEKOLAH.find((s) => s.id === item.sekolah_id) || {
+        nama: item.peran || "—",
+        jenjang: "",
+      }
+    );
   }
   return { nama: item.peran || "—", jenjang: "" };
 }
 function formatDate(str) {
   const d = new Date(str);
-  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 function Stars({ rating }) {
   return (
     <div className="tm-stars">
-      {[1,2,3,4,5].map(i => <span key={i}>{Ic.star(i <= rating)}</span>)}
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span key={i}>{Ic.star(i <= rating)}</span>
+      ))}
     </div>
   );
 }
@@ -236,21 +435,37 @@ function Sidebar({ col, mob, active, onNav, onCloseMob }) {
   const ddRef = useRef(null);
 
   useEffect(() => {
-    const fn = e => { if (ddRef.current && !ddRef.current.contains(e.target)) setDdOpen(false); };
+    const fn = (e) => {
+      if (ddRef.current && !ddRef.current.contains(e.target)) setDdOpen(false);
+    };
     document.addEventListener("mousedown", fn);
     return () => document.removeEventListener("mousedown", fn);
   }, []);
 
-  const pendingCount = db.getAll("testimoni").filter(t => t.status === "pending").length;
-  const sidebarCls = ["ad-sidebar", col ? "col" : "", mob ? "mob" : ""].filter(Boolean).join(" ");
+  const pendingCount = db
+    .getAll("testimoni")
+    .filter((t) => t.status === "pending").length;
+  const sidebarCls = ["ad-sidebar", col ? "col" : "", mob ? "mob" : ""]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <>
       <div className={sidebarCls}>
         <div className="ad-sb-top">
           <div className="ad-sb-logo">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a7f3d0" strokeWidth="2.5" strokeLinecap="round">
-              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#a7f3d0"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            >
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
             </svg>
           </div>
           <div className="ad-sb-brand">
@@ -260,16 +475,31 @@ function Sidebar({ col, mob, active, onNav, onCloseMob }) {
         </div>
         <nav className="ad-nav">
           <div className="ad-nav-sec">Utama</div>
-          {NAV.filter(n => !n.saOnly).map(n => (
-            <button key={n.id} className={`ad-nav-item${active === n.id ? " act" : ""}`} onClick={() => onNav(n.id)}>
-              <span className="ad-nav-icon"><n.Icon /></span>
+          {NAV.filter((n) => !n.saOnly).map((n) => (
+            <button
+              key={n.id}
+              className={`ad-nav-item${active === n.id ? " act" : ""}`}
+              onClick={() => onNav(n.id)}
+            >
+              <span className="ad-nav-icon">
+                <n.Icon />
+              </span>
               <span className="ad-nav-label">{n.label}</span>
             </button>
           ))}
           <div className="ad-nav-sec">Konten</div>
-          {NAV.filter(n => n.saOnly && ["sekolah","artikel","testimoni"].includes(n.id)).map(n => (
-            <button key={n.id} className={`ad-nav-item${active === n.id ? " act" : ""}`} onClick={() => onNav(n.id)}>
-              <span className="ad-nav-icon"><n.Icon /></span>
+          {NAV.filter(
+            (n) =>
+              n.saOnly && ["sekolah", "artikel", "testimoni"].includes(n.id),
+          ).map((n) => (
+            <button
+              key={n.id}
+              className={`ad-nav-item${active === n.id ? " act" : ""}`}
+              onClick={() => onNav(n.id)}
+            >
+              <span className="ad-nav-icon">
+                <n.Icon />
+              </span>
               <span className="ad-nav-label">{n.label}</span>
               {n.id === "testimoni" && pendingCount > 0 && (
                 <span className="ad-nav-badge nb-amber">{pendingCount}</span>
@@ -277,9 +507,17 @@ function Sidebar({ col, mob, active, onNav, onCloseMob }) {
             </button>
           ))}
           <div className="ad-nav-sec">Sistem</div>
-          {NAV.filter(n => n.saOnly && ["pengguna","settings"].includes(n.id)).map(n => (
-            <button key={n.id} className={`ad-nav-item${active === n.id ? " act" : ""}`} onClick={() => onNav(n.id)}>
-              <span className="ad-nav-icon"><n.Icon /></span>
+          {NAV.filter(
+            (n) => n.saOnly && ["pengguna", "settings"].includes(n.id),
+          ).map((n) => (
+            <button
+              key={n.id}
+              className={`ad-nav-item${active === n.id ? " act" : ""}`}
+              onClick={() => onNav(n.id)}
+            >
+              <span className="ad-nav-icon">
+                <n.Icon />
+              </span>
               <span className="ad-nav-label">{n.label}</span>
             </button>
           ))}
@@ -295,23 +533,34 @@ function Sidebar({ col, mob, active, onNav, onCloseMob }) {
                 <Ic.user /> Profil & Ganti Password
               </button>
               <div className="ad-dd-div" />
-              <button className="ad-dd-item"><Ic.logout /> Backup Data JSON</button>
-              <button className="ad-dd-item"><Ic.logout /> Restore Data JSON</button>
+              <button className="ad-dd-item">
+                <Ic.logout /> Backup Data JSON
+              </button>
+              <button className="ad-dd-item">
+                <Ic.logout /> Restore Data JSON
+              </button>
               <div className="ad-dd-div" />
-              <button className="ad-dd-item danger"><Ic.logout /> Keluar</button>
+              <button className="ad-dd-item danger">
+                <Ic.logout /> Keluar
+              </button>
             </div>
           )}
-          <button className="ad-user-btn" onClick={() => setDdOpen(o => !o)}>
+          <button className="ad-user-btn" onClick={() => setDdOpen((o) => !o)}>
             <div className="ad-user-av">{getInitials(MOCK_ADMIN.nama)}</div>
-            <div className="ad-user-info" style={{ flex:1, minWidth:0 }}>
+            <div className="ad-user-info" style={{ flex: 1, minWidth: 0 }}>
               <div className="ad-user-name">{MOCK_ADMIN.nama}</div>
               <div className="ad-user-role">Superadmin</div>
             </div>
-            <span className="ad-user-chev"><Ic.chevron /></span>
+            <span className="ad-user-chev">
+              <Ic.chevron />
+            </span>
           </button>
         </div>
       </div>
-      <div className={`ad-sidebar-ov${mob ? " mob" : ""}`} onClick={onCloseMob} />
+      <div
+        className={`ad-sidebar-ov${mob ? " mob" : ""}`}
+        onClick={onCloseMob}
+      />
     </>
   );
 }
@@ -328,21 +577,31 @@ function ModalPreview({ item, onClose, onApprove, onReject }) {
       footer={
         <>
           {item.status !== "approved" && (
-            <button className="tm-btn tm-btn-approve" onClick={() => onApprove(item.id)}>
+            <button
+              className="tm-btn tm-btn-approve"
+              onClick={() => onApprove(item.id)}
+            >
               <Ic.check /> Approve
             </button>
           )}
           {item.status !== "rejected" && (
-            <button className="tm-btn tm-btn-reject" onClick={() => onReject(item.id)}>
+            <button
+              className="tm-btn tm-btn-reject"
+              onClick={() => onReject(item.id)}
+            >
               <Ic.ban /> Reject
             </button>
           )}
-          <button className="btn-ghost" onClick={onClose}>Tutup</button>
+          <button className="btn-ghost" onClick={onClose}>
+            Tutup
+          </button>
         </>
       }
     >
       <div className="preview-quote-wrap">
-        <span className="preview-quote-icon"><Ic.quote /></span>
+        <span className="preview-quote-icon">
+          <Ic.quote />
+        </span>
         <p className="preview-quote-text">{item.teks}</p>
       </div>
       <div className="preview-meta-grid">
@@ -356,7 +615,9 @@ function ModalPreview({ item, onClose, onApprove, onReject }) {
         </div>
         <div className="preview-meta-item">
           <div className="preview-meta-lbl">Rating</div>
-          <div style={{ marginTop: 4 }}><Stars rating={item.rating} /></div>
+          <div style={{ marginTop: 4 }}>
+            <Stars rating={item.rating} />
+          </div>
         </div>
         <div className="preview-meta-item">
           <div className="preview-meta-lbl">Tanggal Submit</div>
@@ -364,7 +625,9 @@ function ModalPreview({ item, onClose, onApprove, onReject }) {
         </div>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span className="preview-meta-lbl" style={{ marginBottom: 0 }}>Status:</span>
+        <span className="preview-meta-lbl" style={{ marginBottom: 0 }}>
+          Status:
+        </span>
         <StatusBadge status={item.status} />
       </div>
     </Modal>
@@ -380,16 +643,23 @@ function ModalDeleteConfirm({ nama, onConfirm, onClose }) {
       hideClose
       footer={
         <>
-          <button className="btn-ghost" onClick={onClose}>Batal</button>
-          <button className="btn-danger" onClick={onConfirm}>Ya, Hapus</button>
+          <button className="btn-ghost" onClick={onClose}>
+            Batal
+          </button>
+          <button className="btn-danger" onClick={onConfirm}>
+            Ya, Hapus
+          </button>
         </>
       }
     >
       <div style={{ textAlign: "center", padding: "8px 0" }}>
-        <div className="modal-danger-ico"><Ic.trash /></div>
+        <div className="modal-danger-ico">
+          <Ic.trash />
+        </div>
         <div className="modal-danger-title">Hapus Testimoni</div>
         <p className="modal-danger-sub">
-          Testimoni dari <strong>{nama}</strong> akan dihapus secara permanen.<br />
+          Testimoni dari <strong>{nama}</strong> akan dihapus secara permanen.
+          <br />
           Tindakan ini tidak dapat dibatalkan.
         </p>
       </div>
@@ -397,11 +667,10 @@ function ModalDeleteConfirm({ nama, onConfirm, onClose }) {
   );
 }
 
-
 // ─── STATUS BADGE ─────────────────────────────────────────────────────────────
 function StatusBadge({ status }) {
   const map = {
-    pending:  { cls: "tm-badge-pending",  label: "Pending" },
+    pending: { cls: "tm-badge-pending", label: "Pending" },
     approved: { cls: "tm-badge-approved", label: "Approved" },
     rejected: { cls: "tm-badge-rejected", label: "Rejected" },
   };
@@ -411,38 +680,74 @@ function StatusBadge({ status }) {
 
 // ─── TESTIMONI PAGE ───────────────────────────────────────────────────────────
 // ─── Split Button Testimoni ───────────────────────────────────────────────────
-function SplitButtonTestimoni({ item, onPreview, onApprove, onReject, onDelete }) {
+function SplitButtonTestimoni({
+  item,
+  onPreview,
+  onApprove,
+  onReject,
+  onDelete,
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
     if (!open) return;
-    const fn = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', fn);
-    return () => document.removeEventListener('mousedown', fn);
+    const fn = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", fn);
+    return () => document.removeEventListener("mousedown", fn);
   }, [open]);
   const close = () => setOpen(false);
   return (
     <div className="split-btn-wrap" ref={ref}>
-      <button className="split-main" onClick={() => { close(); onPreview(item); }}>
+      <button
+        className="split-main"
+        onClick={() => {
+          close();
+          onPreview(item);
+        }}
+      >
         <Ic.eye /> Lihat
       </button>
-      <button className={`split-caret ${open ? 'open' : ''}`} onClick={() => setOpen(o => !o)} title="Aksi lainnya">
+      <button
+        className={`split-caret ${open ? "open" : ""}`}
+        onClick={() => setOpen((o) => !o)}
+        title="Aksi lainnya"
+      >
         <Ic.chevron />
       </button>
       {open && (
         <div className="split-dropdown">
-          {item.status !== 'approved' && (
-            <button className="split-dd-item" onClick={() => { close(); onApprove(item.id); }}>
+          {item.status !== "approved" && (
+            <button
+              className="split-dd-item"
+              onClick={() => {
+                close();
+                onApprove(item.id);
+              }}
+            >
               <Ic.check /> Approve
             </button>
           )}
-          {item.status !== 'rejected' && (
-            <button className="split-dd-item" onClick={() => { close(); onReject(item.id); }}>
+          {item.status !== "rejected" && (
+            <button
+              className="split-dd-item"
+              onClick={() => {
+                close();
+                onReject(item.id);
+              }}
+            >
               <Ic.ban /> Tolak
             </button>
           )}
           <div className="split-dd-div" />
-          <button className="split-dd-item danger" onClick={() => { close(); onDelete(item); }}>
+          <button
+            className="split-dd-item danger"
+            onClick={() => {
+              close();
+              onDelete(item);
+            }}
+          >
             <Ic.trash /> Hapus
           </button>
         </div>
@@ -476,38 +781,43 @@ function TestimoniPage() {
       setData(stored.map(normalisasi));
     } else {
       // Seed initial data jika belum ada
-      INITIAL_TESTIMONI.forEach(t => db.insert("testimoni", t));
+      INITIAL_TESTIMONI.forEach((t) => db.insert("testimoni", t));
       setData(INITIAL_TESTIMONI.map(normalisasi));
     }
   }, []);
 
   function handleApprove(id) {
     db.update("testimoni", id, { status: "approved" });
-    setData(d => d.map(t => t.id === id ? { ...t, status: "approved" } : t));
+    setData((d) =>
+      d.map((t) => (t.id === id ? { ...t, status: "approved" } : t)),
+    );
     setPreviewItem(null);
     toast.success("Testimoni berhasil di-approve.");
   }
   function handleReject(id) {
     db.update("testimoni", id, { status: "rejected" });
-    setData(d => d.map(t => t.id === id ? { ...t, status: "rejected" } : t));
+    setData((d) =>
+      d.map((t) => (t.id === id ? { ...t, status: "rejected" } : t)),
+    );
     setPreviewItem(null);
     toast.info("Testimoni ditolak.");
   }
   function handleDelete() {
     db.remove("testimoni", deleteTarget.id);
-    setData(d => d.filter(t => t.id !== deleteTarget.id));
+    setData((d) => d.filter((t) => t.id !== deleteTarget.id));
     setDeleteTarget(null);
     toast.error("Testimoni dihapus.");
   }
 
   const counts = {
     semua: data.length,
-    pending: data.filter(t => t.status === "pending").length,
-    approved: data.filter(t => t.status === "approved").length,
-    rejected: data.filter(t => t.status === "rejected").length,
+    pending: data.filter((t) => t.status === "pending").length,
+    approved: data.filter((t) => t.status === "approved").length,
+    rejected: data.filter((t) => t.status === "rejected").length,
   };
 
-  const filtered = filter === "semua" ? data : data.filter(t => t.status === filter);
+  const filtered =
+    filter === "semua" ? data : data.filter((t) => t.status === filter);
 
   const filterBtnCls = (f) => {
     if (f !== filter) return "tm-filter-btn";
@@ -524,7 +834,9 @@ function TestimoniPage() {
       <div className="tm-header">
         <div>
           <div className="tm-title">Manajemen Testimoni</div>
-          <div className="tm-sub">Review dan moderasi ulasan dari wali murid</div>
+          <div className="tm-sub">
+            Review dan moderasi ulasan dari wali murid
+          </div>
         </div>
       </div>
 
@@ -562,19 +874,40 @@ function TestimoniPage() {
 
       {/* Filter */}
       <div className="tm-filters">
-        <span style={{ fontSize: ".75rem", color: "#9ca3af", display:"flex", alignItems:"center", gap:5 }}>
+        <span
+          style={{
+            fontSize: ".75rem",
+            color: "#9ca3af",
+            display: "flex",
+            alignItems: "center",
+            gap: 5,
+          }}
+        >
           <Ic.filter /> Filter:
         </span>
-        {["semua","pending","approved","rejected"].map(f => (
-          <button key={f} className={filterBtnCls(f)} onClick={() => setFilter(f)}>
+        {["semua", "pending", "approved", "rejected"].map((f) => (
+          <button
+            key={f}
+            className={filterBtnCls(f)}
+            onClick={() => setFilter(f)}
+          >
             {f === "semua" ? "Semua" : f.charAt(0).toUpperCase() + f.slice(1)}
-            <span style={{
-              display:"inline-flex", alignItems:"center", justifyContent:"center",
-              width:18, height:18, borderRadius:"50%",
-              background: f === filter ? "rgba(255,255,255,.25)" : "#f3f4f6",
-              fontSize:".62rem", fontWeight:600,
-              color: f === filter ? "inherit" : "#6b7280",
-            }}>{counts[f]}</span>
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 18,
+                height: 18,
+                borderRadius: "50%",
+                background: f === filter ? "rgba(255,255,255,.25)" : "#f3f4f6",
+                fontSize: ".62rem",
+                fontWeight: 600,
+                color: f === filter ? "inherit" : "#6b7280",
+              }}
+            >
+              {counts[f]}
+            </span>
           </button>
         ))}
       </div>
@@ -583,10 +916,14 @@ function TestimoniPage() {
       <div className="tm-table-wrap">
         {filtered.length === 0 ? (
           <div className="tm-empty">
-            <div className="tm-empty-ico"><Ic.testi /></div>
+            <div className="tm-empty-ico">
+              <Ic.testi />
+            </div>
             <div className="tm-empty-txt">Tidak ada testimoni</div>
             <div className="tm-empty-sub">
-              {filter !== "semua" ? `Tidak ada testimoni dengan status "${filter}"` : "Belum ada testimoni yang masuk."}
+              {filter !== "semua"
+                ? `Tidak ada testimoni dengan status "${filter}"`
+                : "Belum ada testimoni yang masuk."}
             </div>
           </div>
         ) : (
@@ -598,32 +935,56 @@ function TestimoniPage() {
                 <th className="tm-th">Rating</th>
                 <th className="tm-th tm-col-teks">Teks</th>
                 <th className="tm-th">Status</th>
-                <th className="tm-th" style={{ textAlign:"right" }}>Aksi</th>
+                <th className="tm-th" style={{ textAlign: "right" }}>
+                  Aksi
+                </th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map(item => {
+              {filtered.map((item) => {
                 const skl = getSekolah(item);
                 return (
                   <tr key={item.id} className="tm-tr">
                     <td className="tm-td">
                       <div className="tm-name-cell">
-                        <div className="tm-avatar">{getInitials(item.nama)}</div>
+                        <div className="tm-avatar">
+                          {getInitials(item.nama)}
+                        </div>
                         <div>
                           <div className="tm-nama">{item.nama}</div>
-                          <div className="tm-date">{formatDate(item.created_at)}</div>
+                          <div className="tm-date">
+                            {formatDate(item.created_at)}
+                          </div>
                         </div>
                       </div>
                     </td>
                     <td className="tm-td tm-col-sekolah">
-                      <div style={{ display:"flex", flexDirection:"column", gap:4 }}>
-                        <span style={{ fontSize:".8rem", color:"#374151" }}>{skl.nama}</span>
-                        <span className={`jbadge jb-${skl.jenjang}`}>{skl.jenjang}</span>
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 4,
+                        }}
+                      >
+                        <span style={{ fontSize: ".8rem", color: "#374151" }}>
+                          {skl.nama}
+                        </span>
+                        <span className={`jbadge jb-${skl.jenjang}`}>
+                          {skl.jenjang}
+                        </span>
                       </div>
                     </td>
                     <td className="tm-td">
                       <Stars rating={item.rating} />
-                      <div style={{ fontSize:".65rem", color:"#9ca3af", marginTop:3 }}>{item.rating}/5</div>
+                      <div
+                        style={{
+                          fontSize: ".65rem",
+                          color: "#9ca3af",
+                          marginTop: 3,
+                        }}
+                      >
+                        {item.rating}/5
+                      </div>
                     </td>
                     <td className="tm-td tm-col-teks">
                       <div className="tm-teks-preview">"{item.teks}"</div>
@@ -631,7 +992,7 @@ function TestimoniPage() {
                     <td className="tm-td">
                       <StatusBadge status={item.status} />
                     </td>
-                    <td className="tm-td" style={{ textAlign:"right" }}>
+                    <td className="tm-td" style={{ textAlign: "right" }}>
                       <SplitButtonTestimoni
                         item={item}
                         onPreview={setPreviewItem}
@@ -664,7 +1025,6 @@ function TestimoniPage() {
           onClose={() => setDeleteTarget(null)}
         />
       )}
-
     </div>
   );
 }
@@ -765,11 +1125,13 @@ const pageCss = `
 // ─── PAGE EXPORT ─────────────────────────────────────────────────────────────
 export default function AdminTestimoniPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, requireSuperAdmin, getAdminSession, logout } = useAdminAuth();
+  const { isAuthenticated, requireSuperAdmin, getAdminSession, logout } =
+    useAdminAuth();
 
   useEffect(() => {
     if (!isAuthenticated()) navigate("/admin", { replace: true });
-    else if (!requireSuperAdmin()) navigate("/admin/dashboard", { replace: true });
+    else if (!requireSuperAdmin())
+      navigate("/admin/dashboard", { replace: true });
   }, []);
 
   const session = getAdminSession();
@@ -781,11 +1143,17 @@ export default function AdminTestimoniPage() {
     logout();
     navigate("/admin", { replace: true });
   }
+  const { handleBackup, handleRestore } = useBackupRestore();
 
   return (
     <>
       <style>{pageCss}</style>
-      <AdminLayout admin={admin} onLogout={handleLogout}>
+      <AdminLayout
+        admin={admin}
+        onLogout={handleLogout}
+        onBackup={isSA ? handleBackup : undefined}
+        onRestore={isSA ? handleRestore : undefined}
+      >
         <TestimoniPage />
       </AdminLayout>
     </>

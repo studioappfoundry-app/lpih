@@ -3,9 +3,11 @@ import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../components/admin/AdminLayout";
 import useAdminAuth from "../../hooks/useAdminAuth";
 import useDB from "../../hooks/useDB";
+import useBackupRestore from "../../hooks/useBackupRestore";
 import Modal from "../../components/ui/Modal";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { useToast } from "../../components/ui/Toast";
+import { resetSeedData } from "../../data/seedData";
 
 // ─── CSS (hanya konten halaman, layout sudah di AdminLayout) ─────────────────
 const pageCss = `
@@ -130,61 +132,157 @@ const INIT_SYARAT = [
 // ─── ICONS ────────────────────────────────────────────────────────────────────
 const Ic = {
   save: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-      <polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" />
+      <polyline points="17 21 17 13 7 13 7 21" />
+      <polyline points="7 3 7 8 15 8" />
     </svg>
   ),
   warn: () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-      <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
     </svg>
   ),
   drag: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
-      <line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <line x1="8" y1="6" x2="21" y2="6" />
+      <line x1="8" y1="12" x2="21" y2="12" />
+      <line x1="8" y1="18" x2="21" y2="18" />
+      <line x1="3" y1="6" x2="3.01" y2="6" />
+      <line x1="3" y1="12" x2="3.01" y2="12" />
+      <line x1="3" y1="18" x2="3.01" y2="18" />
     </svg>
   ),
   check: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+    >
       <polyline points="20 6 9 17 4 12" />
     </svg>
   ),
   x: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+    >
       <path d="M18 6 6 18M6 6l12 12" />
     </svg>
   ),
   edit: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
       <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
     </svg>
   ),
   trash: () => (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polyline points="3 6 5 6 21 6" />
       <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
       <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
     </svg>
   ),
   plus: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-      <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+    >
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
     </svg>
   ),
   upload: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
     </svg>
   ),
   calendar: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-      <line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
     </svg>
   ),
 };
@@ -202,13 +300,34 @@ function ModalTahunBaruStep1({ onClose, onNext }) {
         <>
           <button
             onClick={onClose}
-            style={{ padding: "0 14px", height: 34, borderRadius: 8, border: "1.5px solid #e5e7eb", background: "#fff", color: "#374151", fontFamily: "DM Sans, sans-serif", fontSize: ".8rem", cursor: "pointer" }}
+            style={{
+              padding: "0 14px",
+              height: 34,
+              borderRadius: 8,
+              border: "1.5px solid #e5e7eb",
+              background: "#fff",
+              color: "#374151",
+              fontFamily: "DM Sans, sans-serif",
+              fontSize: ".8rem",
+              cursor: "pointer",
+            }}
           >
             Batal
           </button>
           <button
             onClick={onNext}
-            style={{ padding: "0 16px", height: 34, borderRadius: 8, border: "none", background: "#dc2626", color: "#fff", fontFamily: "DM Sans, sans-serif", fontSize: ".8rem", fontWeight: 500, cursor: "pointer" }}
+            style={{
+              padding: "0 16px",
+              height: 34,
+              borderRadius: 8,
+              border: "none",
+              background: "#dc2626",
+              color: "#fff",
+              fontFamily: "DM Sans, sans-serif",
+              fontSize: ".8rem",
+              fontWeight: 500,
+              cursor: "pointer",
+            }}
           >
             Lanjutkan →
           </button>
@@ -216,28 +335,90 @@ function ModalTahunBaruStep1({ onClose, onNext }) {
       }
     >
       {/* Warning banner */}
-      <div style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "12px 14px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 9, marginBottom: 16 }}>
-        <span style={{ color: "#dc2626", flexShrink: 0, marginTop: 1 }}><Ic.warn /></span>
+      <div
+        style={{
+          display: "flex",
+          gap: 12,
+          alignItems: "flex-start",
+          padding: "12px 14px",
+          background: "#fef2f2",
+          border: "1px solid #fecaca",
+          borderRadius: 9,
+          marginBottom: 16,
+        }}
+      >
+        <span style={{ color: "#dc2626", flexShrink: 0, marginTop: 1 }}>
+          <Ic.warn />
+        </span>
         <div>
-          <div style={{ fontSize: ".82rem", fontWeight: 600, color: "#dc2626", marginBottom: 4 }}>
+          <div
+            style={{
+              fontSize: ".82rem",
+              fontWeight: 600,
+              color: "#dc2626",
+              marginBottom: 4,
+            }}
+          >
             Tindakan ini tidak dapat dibatalkan!
           </div>
-          <div style={{ fontSize: ".77rem", color: "#9f1239", lineHeight: 1.5 }}>
-            Memulai tahun ajaran baru akan mengubah data secara permanen. Pastikan Anda sudah melakukan backup data terlebih dahulu.
+          <div
+            style={{ fontSize: ".77rem", color: "#9f1239", lineHeight: 1.5 }}
+          >
+            Memulai tahun ajaran baru akan mengubah data secara permanen.
+            Pastikan Anda sudah melakukan backup data terlebih dahulu.
           </div>
         </div>
       </div>
 
       {/* Daftar dampak */}
-      <div style={{ fontSize: ".8rem", color: "#374151", fontWeight: 500, marginBottom: 8 }}>
+      <div
+        style={{
+          fontSize: ".8rem",
+          color: "#374151",
+          fontWeight: 500,
+          marginBottom: 8,
+        }}
+      >
         Yang akan terjadi:
       </div>
       <div className="step-list">
         {[
-          { n: "1", text: <>Tagihan SPP yang <strong>belum lunas</strong> dipindahkan ke arsip (kategori: tahun sebelumnya)</> },
-          { n: "2", text: <>Tagihan siswa <strong>berstatus lulus</strong> dipindahkan ke arsip (kategori: siswa lulus)</> },
-          { n: "3", text: <>Semua data <strong>PPDB dan tagihan aktif</strong> tahun berjalan dihapus</> },
-          { n: "4", text: <>Nominal SPP semua siswa <strong>di-reset ke 0</strong> — admin perlu menginput ulang</> },
+          {
+            n: "1",
+            text: (
+              <>
+                Tagihan SPP yang <strong>belum lunas</strong> dipindahkan ke
+                arsip (kategori: tahun sebelumnya)
+              </>
+            ),
+          },
+          {
+            n: "2",
+            text: (
+              <>
+                Tagihan siswa <strong>berstatus lulus</strong> dipindahkan ke
+                arsip (kategori: siswa lulus)
+              </>
+            ),
+          },
+          {
+            n: "3",
+            text: (
+              <>
+                Semua data <strong>PPDB dan tagihan aktif</strong> tahun
+                berjalan dihapus
+              </>
+            ),
+          },
+          {
+            n: "4",
+            text: (
+              <>
+                Nominal SPP semua siswa <strong>di-reset ke 0</strong> — admin
+                perlu menginput ulang
+              </>
+            ),
+          },
         ].map((s) => (
           <div className="step-item" key={s.n}>
             <div className="step-dot">{s.n}</div>
@@ -247,7 +428,8 @@ function ModalTahunBaruStep1({ onClose, onNext }) {
         <div className="step-item">
           <div className="step-dot warn">!</div>
           <div className="step-text">
-            <strong>history_spp, data siswa, sekolah, dan admin</strong> tetap dipertahankan
+            <strong>history_spp, data siswa, sekolah, dan admin</strong> tetap
+            dipertahankan
           </div>
         </div>
       </div>
@@ -257,82 +439,155 @@ function ModalTahunBaruStep1({ onClose, onNext }) {
 
 // ─── SETTINGS PAGE (konten utama) ────────────────────────────────────────────
 function SettingsPage({ isSA }) {
-  const db    = useDB();
+  const db = useDB();
   const toast = useToast();
 
-  // ─── Settings state (baca dari DB, key: "app_settings" dengan id "global") ──
+  // ─── Settings state — pakai db.getSettings() (key: 'settings' di localStorage) ──
   const [settings, setSettings] = useState(() => {
-    const saved = db.getById ? db.getById("app_settings", "global") : null;
-    return saved || {
-      id: "global",
-      tahun_ajaran:       "2026/2027",
-      spmb_aktif:         true,
-      spmb_tanggal_buka:  "2026-04-01",
-      spmb_tanggal_tutup: "2026-06-30",
+    const saved = db.getSettings ? db.getSettings() : {};
+    return {
+      tahun_ajaran: saved.tahun_ajaran || "2026/2027",
+      spmb_aktif: saved.spmb_aktif ?? true,
+      spmb_tanggal_buka: saved.spmb_tanggal_buka || "2026-04-01",
+      spmb_tanggal_tutup: saved.spmb_tanggal_tutup || "2026-06-30",
     };
   });
 
-  // ─── Syarat pendaftaran ──────────────────────────────────────────────────
-  const [syarat,      setSyarat]      = useState(INIT_SYARAT);
-  const [editingId,   setEditingId]   = useState(null);
+  // ─── Syarat pendaftaran — baca dari koleksi DB 'syarat_pendaftaran' ────────
+  const [syarat, setSyarat] = useState(() => {
+    const dbSyarat = db.getAll ? db.getAll("syarat_pendaftaran") : [];
+    return dbSyarat.length > 0
+      ? dbSyarat.sort((a, b) => (a.urutan ?? 0) - (b.urutan ?? 0))
+      : INIT_SYARAT;
+  });
+  const [editingId, setEditingId] = useState(null);
   const [editingText, setEditingText] = useState("");
-  const [newSyarat,   setNewSyarat]   = useState("");
-  const [dragOver,    setDragOver]    = useState(null);
+  const [newSyarat, setNewSyarat] = useState("");
+  const [dragOver, setDragOver] = useState(null);
   const dragItem = useRef(null);
 
-  // ─── Card templates ──────────────────────────────────────────────────────
-  const [cardTemplates, setCardTemplates] = useState({ TK: null, SD: null, SMP: null, SMA: null });
+  // ─── Card templates — baca dari koleksi DB 'kartu_template' ──────────────
+  // cardTemplates hanya untuk preview UI (object url), tidak disimpan ke DB
+  // Data yang disimpan ke DB adalah { id, jenjang, fileName, aktif }
+  const [cardTemplates, setCardTemplates] = useState(() => {
+    const dbTpl = db.getAll ? db.getAll("kartu_template") : [];
+    const result = { TK: null, SD: null, SMP: null, SMA: null };
+    dbTpl.forEach((t) => {
+      if (result[t.jenjang] !== undefined) {
+        result[t.jenjang] = { name: t.fileName, url: null, fromDB: true };
+      }
+    });
+    return result;
+  });
   const fileInputRefs = {
-    TK:  useRef(null),
-    SD:  useRef(null),
+    TK: useRef(null),
+    SD: useRef(null),
     SMP: useRef(null),
     SMA: useRef(null),
   };
 
   // ─── Modal states ─────────────────────────────────────────────────────────
-  // Konfirmasi berlapis: step1 = Modal biasa (info dampak), step2 = ConfirmDialog requireInput
   const [showTaBaruStep1, setShowTaBaruStep1] = useState(false);
   const [showTaBaruStep2, setShowTaBaruStep2] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const CONFIRM_PHRASE = "MULAI TAHUN AJARAN BARU";
+  const CONFIRM_PHRASE_RESET = "RESET DATA AWAL";
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
   const setSett = (k, v) => setSettings((s) => ({ ...s, [k]: v }));
 
+  // Simpan settings SPMB + tahun ajaran ke DB via updateSettings
   const handleSaveSettings = () => {
-    // Simpan ke DB (upsert via update atau insert jika belum ada)
-    const existing = db.getById ? db.getById("app_settings", "global") : null;
-    if (existing) {
-      db.update("app_settings", "global", settings);
-    } else {
-      db.insert("app_settings", settings);
-    }
+    db.updateSettings(settings);
     toast.success("Pengaturan berhasil disimpan");
   };
 
+  // Simpan syarat pendaftaran ke koleksi DB 'syarat_pendaftaran'
+  const handleSaveSyarat = () => {
+    // Hapus semua syarat lama, insert ulang dengan urutan baru
+    const existing = db.getAll("syarat_pendaftaran");
+    existing.forEach((s) => db.delete("syarat_pendaftaran", s.id));
+    syarat.forEach((s, idx) => {
+      db.insert("syarat_pendaftaran", { ...s, urutan: idx });
+    });
+    toast.success("Syarat pendaftaran berhasil disimpan");
+  };
+
   // ─── Template upload ──────────────────────────────────────────────────────
+  // Simpan fileName ke koleksi DB 'kartu_template' (bukan settings)
+  // cardGenerator.js membaca dari localStorage key 'kartu_template'
   const handleTemplateUpload = (jenjang, file) => {
     if (!file) return;
-    const allowed = ["image/jpeg", "image/png"];
-    if (!allowed.includes(file.type)) { toast.warning("Format harus JPG atau PNG"); return; }
-    const url = URL.createObjectURL(file);
-    setCardTemplates((prev) => ({ ...prev, [jenjang]: { name: file.name, url } }));
-    setSett("card_template", { ...(settings.card_template || {}), [jenjang]: file.name });
-    toast.success(`Template ${jenjang} berhasil diunggah`);
+    const allowed = ["image/jpeg", "image/png", "image/svg+xml"];
+    if (!allowed.includes(file.type)) {
+      toast.warning("Format harus JPG, PNG, atau SVG");
+      return;
+    }
+    const previewUrl = URL.createObjectURL(file);
+    setCardTemplates((prev) => ({
+      ...prev,
+      [jenjang]: { name: file.name, url: previewUrl, dirty: true },
+    }));
+  };
+
+  // Simpan semua template yang sudah diupload ke koleksi DB 'kartu_template'
+  const handleSaveTemplate = () => {
+    let saved = 0;
+    Object.entries(cardTemplates).forEach(([jenjang, tpl]) => {
+      if (!tpl || !tpl.dirty) return;
+      const existing = db.getAll("kartu_template");
+      const current = existing.find((t) => t.jenjang === jenjang);
+      if (current) {
+        db.update("kartu_template", current.id, {
+          fileName: tpl.name,
+          aktif: true,
+        });
+      } else {
+        db.insert("kartu_template", {
+          id: `kt_${jenjang.toLowerCase()}`,
+          jenjang,
+          fileName: tpl.name,
+          label: `Template ${jenjang}`,
+          aktif: true,
+        });
+      }
+      setCardTemplates((prev) => ({
+        ...prev,
+        [jenjang]: { ...tpl, dirty: false },
+      }));
+      saved++;
+    });
+    if (saved === 0) {
+      toast.warning("Belum ada template baru yang diunggah");
+    } else {
+      toast.success(`${saved} template berhasil disimpan`);
+    }
   };
 
   // ─── Syarat CRUD ──────────────────────────────────────────────────────────
-  const startEdit  = (item) => { setEditingId(item.id); setEditingText(item.text); };
-  const cancelEdit = ()      => { setEditingId(null); setEditingText(""); };
-  const saveEdit   = ()      => {
+  const startEdit = (item) => {
+    setEditingId(item.id);
+    setEditingText(item.text);
+  };
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditingText("");
+  };
+  const saveEdit = () => {
     if (!editingText.trim()) return;
-    setSyarat((s) => s.map((x) => (x.id === editingId ? { ...x, text: editingText } : x)));
+    setSyarat((s) =>
+      s.map((x) => (x.id === editingId ? { ...x, text: editingText } : x)),
+    );
     setEditingId(null);
     setEditingText("");
     toast.success("Syarat berhasil diperbarui");
   };
-  const deleteSyarat = (id) => { setSyarat((s) => s.filter((x) => x.id !== id)); toast.info("Syarat dihapus"); };
-  const addSyarat    = ()   => {
+  const deleteSyarat = (id) => {
+    setSyarat((s) => s.filter((x) => x.id !== id));
+    toast.info("Syarat dihapus");
+  };
+  const addSyarat = () => {
     if (!newSyarat.trim()) return;
     setSyarat((s) => [...s, { id: Date.now(), text: newSyarat.trim() }]);
     setNewSyarat("");
@@ -340,20 +595,37 @@ function SettingsPage({ isSA }) {
   };
 
   // ─── Drag reorder ─────────────────────────────────────────────────────────
-  const onDragStart     = (id) => { dragItem.current = id; };
-  const onDragEnterItem = (id) => { setDragOver(id); };
-  const onDrop          = (targetId) => {
-    if (!dragItem.current || dragItem.current === targetId) { setDragOver(null); return; }
+  const onDragStart = (id) => {
+    dragItem.current = id;
+  };
+  const onDragEnterItem = (id) => {
+    setDragOver(id);
+  };
+  const onDrop = (targetId) => {
+    if (!dragItem.current || dragItem.current === targetId) {
+      setDragOver(null);
+      return;
+    }
     setSyarat((prev) => {
-      const arr      = [...prev];
-      const fromIdx  = arr.findIndex((x) => x.id === dragItem.current);
-      const toIdx    = arr.findIndex((x) => x.id === targetId);
-      const [moved]  = arr.splice(fromIdx, 1);
+      const arr = [...prev];
+      const fromIdx = arr.findIndex((x) => x.id === dragItem.current);
+      const toIdx = arr.findIndex((x) => x.id === targetId);
+      const [moved] = arr.splice(fromIdx, 1);
       arr.splice(toIdx, 0, moved);
       return arr;
     });
     dragItem.current = null;
     setDragOver(null);
+  };
+
+  // ─── Reset ke data awal (development / testing) ──────────────────────────
+  const handleResetConfirmed = () => {
+    setShowResetConfirm(false);
+    resetSeedData();
+    toast.success(
+      "Data berhasil direset ke data awal — halaman akan dimuat ulang...",
+    );
+    setTimeout(() => window.location.reload(), 1200);
   };
 
   // ─── Tahun ajaran baru (aksi akhir setelah double confirm) ───────────────
@@ -376,7 +648,9 @@ function SettingsPage({ isSA }) {
         <div className="sec-head">
           <div>
             <div className="sec-title">Tahun Ajaran & SPMB</div>
-            <div className="sec-sub">Konfigurasi tahun ajaran aktif dan pendaftaran siswa baru</div>
+            <div className="sec-sub">
+              Konfigurasi tahun ajaran aktif dan pendaftaran siswa baru
+            </div>
           </div>
         </div>
         <div className="sec-body">
@@ -390,24 +664,54 @@ function SettingsPage({ isSA }) {
                 placeholder="cth: 2026/2027"
                 style={{ maxWidth: 200 }}
               />
-              <span className="fm-hint">Format: YYYY/YYYY (contoh: 2026/2027)</span>
+              <span className="fm-hint">
+                Format: YYYY/YYYY (contoh: 2026/2027)
+              </span>
             </div>
           </div>
 
           <div className="div-line" />
 
           {/* Toggle SPMB */}
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 20, marginBottom: 16, flexWrap: "wrap" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "flex-start",
+              justifyContent: "space-between",
+              gap: 20,
+              marginBottom: 16,
+              flexWrap: "wrap",
+            }}
+          >
             <div>
-              <div style={{ fontSize: ".82rem", fontWeight: 500, color: "#111827" }}>Status SPMB</div>
-              <div style={{ fontSize: ".72rem", color: "#9ca3af", marginTop: 2 }}>Jika aktif, formulir pendaftaran akan muncul di halaman publik</div>
+              <div
+                style={{
+                  fontSize: ".82rem",
+                  fontWeight: 500,
+                  color: "#111827",
+                }}
+              >
+                Status SPMB
+              </div>
+              <div
+                style={{ fontSize: ".72rem", color: "#9ca3af", marginTop: 2 }}
+              >
+                Jika aktif, formulir pendaftaran akan muncul di halaman publik
+              </div>
             </div>
             <div className="toggle-wrap">
               <label className="toggle">
-                <input type="checkbox" checked={settings.spmb_aktif} onChange={(e) => setSett("spmb_aktif", e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={settings.spmb_aktif}
+                  onChange={(e) => setSett("spmb_aktif", e.target.checked)}
+                />
                 <span className="toggle-track" />
               </label>
-              <span className="toggle-label" style={{ color: settings.spmb_aktif ? "#1a3a2a" : "#9ca3af" }}>
+              <span
+                className="toggle-label"
+                style={{ color: settings.spmb_aktif ? "#1a3a2a" : "#9ca3af" }}
+              >
                 {settings.spmb_aktif ? "Aktif" : "Nonaktif"}
               </span>
             </div>
@@ -417,21 +721,45 @@ function SettingsPage({ isSA }) {
           {settings.spmb_aktif && (
             <div className="fm-row two" style={{ marginBottom: 2 }}>
               <div className="fm-group">
-                <label className="fm-label" style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                <label
+                  className="fm-label"
+                  style={{ display: "flex", alignItems: "center", gap: 5 }}
+                >
                   <Ic.calendar /> Tanggal Buka
                 </label>
-                <input type="date" className="fm-input" value={settings.spmb_tanggal_buka} onChange={(e) => setSett("spmb_tanggal_buka", e.target.value)} />
+                <input
+                  type="date"
+                  className="fm-input"
+                  value={settings.spmb_tanggal_buka}
+                  onChange={(e) => setSett("spmb_tanggal_buka", e.target.value)}
+                />
               </div>
               <div className="fm-group">
-                <label className="fm-label" style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                <label
+                  className="fm-label"
+                  style={{ display: "flex", alignItems: "center", gap: 5 }}
+                >
                   <Ic.calendar /> Tanggal Tutup
                 </label>
-                <input type="date" className="fm-input" value={settings.spmb_tanggal_tutup} onChange={(e) => setSett("spmb_tanggal_tutup", e.target.value)} />
+                <input
+                  type="date"
+                  className="fm-input"
+                  value={settings.spmb_tanggal_tutup}
+                  onChange={(e) =>
+                    setSett("spmb_tanggal_tutup", e.target.value)
+                  }
+                />
               </div>
             </div>
           )}
 
-          <div style={{ marginTop: 18, display: "flex", justifyContent: "flex-end" }}>
+          <div
+            style={{
+              marginTop: 18,
+              display: "flex",
+              justifyContent: "flex-end",
+            }}
+          >
             <button className="btn-save" onClick={handleSaveSettings}>
               <Ic.save /> Simpan Pengaturan
             </button>
@@ -445,7 +773,10 @@ function SettingsPage({ isSA }) {
           <div className="sec-head">
             <div>
               <div className="sec-title">Template Kartu Siswa</div>
-              <div className="sec-sub">Background kartu siswa per jenjang — digunakan saat cetak kartu di modul Siswa</div>
+              <div className="sec-sub">
+                Background kartu siswa per jenjang — digunakan saat cetak kartu
+                di modul Siswa
+              </div>
             </div>
             <span className="sa-badge">SUPERADMIN</span>
           </div>
@@ -464,44 +795,92 @@ function SettingsPage({ isSA }) {
                       type="file"
                       accept="image/jpeg,image/png"
                       style={{ display: "none" }}
-                      onChange={(e) => handleTemplateUpload(jenjang, e.target.files[0])}
+                      onChange={(e) =>
+                        handleTemplateUpload(jenjang, e.target.files[0])
+                      }
                     />
                     <div
                       className={`ct-preview-wrap ${tpl ? "has-img" : ""}`}
                       onClick={() => fileInputRefs[jenjang].current?.click()}
-                      title={tpl ? `Klik untuk ganti template ${jenjang}` : `Upload template ${jenjang}`}
+                      title={
+                        tpl
+                          ? `Klik untuk ganti template ${jenjang}`
+                          : `Upload template ${jenjang}`
+                      }
                     >
                       {tpl ? (
-                        <>
-                          <img src={tpl.url} alt={`Template ${jenjang}`} className="ct-preview-img" />
-                          <div className="ct-overlay">
-                            <div className="ct-overlay-lbl"><Ic.upload /> Ganti Template</div>
-                          </div>
-                        </>
+                        (console.log(tpl),
+                        (
+                          <>
+                            <img
+                              src={"/src/assets/" + tpl.name}
+                              alt={`Template ${jenjang}`}
+                              className="ct-preview-img"
+                            />
+                            <div className="ct-overlay">
+                              <div className="ct-overlay-lbl">
+                                <Ic.upload /> Ganti Template
+                              </div>
+                            </div>
+                          </>
+                        ))
                       ) : (
                         <div className="ct-upload-hint">
-                          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                          <svg
+                            width="28"
+                            height="28"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
                             <rect x="3" y="3" width="18" height="18" rx="3" />
-                            <path d="M3 15l5-5 4 4 3-3 6 6" /><circle cx="8.5" cy="8.5" r="1.5" />
+                            <path d="M3 15l5-5 4 4 3-3 6 6" />
+                            <circle cx="8.5" cy="8.5" r="1.5" />
                           </svg>
-                          <span>Klik untuk upload<br />JPG / PNG</span>
+                          <span>
+                            Klik untuk upload
+                            <br />
+                            JPG / PNG
+                          </span>
                         </div>
                       )}
                     </div>
-                    {tpl
-                      ? <div className="ct-filename" title={tpl.name}>{tpl.name}</div>
-                      : <div className="ct-filename" style={{ color: "#d1d5db" }}>Belum ada — akan pakai gradient default</div>
-                    }
+                    {tpl ? (
+                      <div className="ct-filename" title={tpl.name}>
+                        {tpl.name}
+                      </div>
+                    ) : (
+                      <div className="ct-filename" style={{ color: "#d1d5db" }}>
+                        Belum ada — akan pakai gradient default
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
             <div className="ct-note" style={{ marginTop: 16 }}>
-              <strong style={{ color: "#374151" }}>Catatan:</strong> Template bersifat global (berlaku untuk semua sekolah per jenjang). Rasio ideal kartu adalah 85:54 (landscape). Jika template belum di-set, sistem akan menggunakan warna gradient bawaan per jenjang.
+              <strong style={{ color: "#374151" }}>Catatan:</strong> Template
+              tersimpan otomatis saat diunggah, berlaku untuk semua sekolah per
+              jenjang. Rasio ideal kartu adalah 85:54 (landscape). Jika template
+              belum di-set, sistem menggunakan warna gradient bawaan per
+              jenjang.
             </div>
-            <div style={{ marginTop: 14, display: "flex", justifyContent: "flex-end" }}>
-              <button className="btn-save" onClick={handleSaveSettings}>
-                <Ic.save /> Simpan Pengaturan
+            <div
+              style={{
+                marginTop: 14,
+                display: "flex",
+                justifyContent: "flex-end",
+              }}
+            >
+              <button
+                className="btn-save"
+                onClick={handleSaveTemplate}
+                disabled={!Object.values(cardTemplates).some((t) => t?.dirty)}
+              >
+                <Ic.save /> Simpan Template
               </button>
             </div>
           </div>
@@ -513,7 +892,9 @@ function SettingsPage({ isSA }) {
         <div className="sec-head">
           <div>
             <div className="sec-title">Syarat Pendaftaran PPDB</div>
-            <div className="sec-sub">Daftar syarat yang ditampilkan di halaman PPDB publik</div>
+            <div className="sec-sub">
+              Daftar syarat yang ditampilkan di halaman PPDB publik
+            </div>
           </div>
         </div>
         <div className="sec-body">
@@ -529,18 +910,26 @@ function SettingsPage({ isSA }) {
                 onDrop={() => onDrop(item.id)}
                 onDragLeave={() => setDragOver(null)}
                 style={{
-                  border: dragOver === item.id ? "1.5px dashed #1a3a2a" : "1px solid transparent",
+                  border:
+                    dragOver === item.id
+                      ? "1.5px dashed #1a3a2a"
+                      : "1px solid transparent",
                   cursor: "default",
                 }}
               >
-                <span className="drag-handle" title="Seret untuk reorder"><Ic.drag /></span>
+                <span className="drag-handle" title="Seret untuk reorder">
+                  <Ic.drag />
+                </span>
                 <div className="syarat-num">{idx + 1}</div>
                 {editingId === item.id ? (
                   <input
                     className="fm-input"
                     value={editingText}
                     onChange={(e) => setEditingText(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") saveEdit(); if (e.key === "Escape") cancelEdit(); }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") saveEdit();
+                      if (e.key === "Escape") cancelEdit();
+                    }}
                     autoFocus
                     style={{ height: 28, fontSize: ".8rem", flex: 1 }}
                   />
@@ -550,13 +939,37 @@ function SettingsPage({ isSA }) {
                 <div className="syarat-actions">
                   {editingId === item.id ? (
                     <>
-                      <button className="btn-xs primary" onClick={saveEdit} title="Simpan"><Ic.check /></button>
-                      <button className="btn-xs" onClick={cancelEdit} title="Batal"><Ic.x /></button>
+                      <button
+                        className="btn-xs primary"
+                        onClick={saveEdit}
+                        title="Simpan"
+                      >
+                        <Ic.check />
+                      </button>
+                      <button
+                        className="btn-xs"
+                        onClick={cancelEdit}
+                        title="Batal"
+                      >
+                        <Ic.x />
+                      </button>
                     </>
                   ) : (
                     <>
-                      <button className="btn-xs" onClick={() => startEdit(item)} title="Edit"><Ic.edit /></button>
-                      <button className="btn-xs danger" onClick={() => deleteSyarat(item.id)} title="Hapus"><Ic.trash /></button>
+                      <button
+                        className="btn-xs"
+                        onClick={() => startEdit(item)}
+                        title="Edit"
+                      >
+                        <Ic.edit />
+                      </button>
+                      <button
+                        className="btn-xs danger"
+                        onClick={() => deleteSyarat(item.id)}
+                        title="Hapus"
+                      >
+                        <Ic.trash />
+                      </button>
                     </>
                   )}
                 </div>
@@ -569,15 +982,33 @@ function SettingsPage({ isSA }) {
             <input
               value={newSyarat}
               onChange={(e) => setNewSyarat(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") addSyarat(); }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") addSyarat();
+              }}
               placeholder="Tambah syarat baru..."
             />
-            <button className="btn-save" onClick={addSyarat} disabled={!newSyarat.trim()} style={{ opacity: !newSyarat.trim() ? 0.45 : 1 }}>
+            <button
+              className="btn-save"
+              onClick={addSyarat}
+              disabled={!newSyarat.trim()}
+              style={{ opacity: !newSyarat.trim() ? 0.45 : 1 }}
+            >
               <Ic.plus /> Tambah
             </button>
           </div>
           <div style={{ fontSize: ".68rem", color: "#d1d5db", marginTop: 6 }}>
             Seret ↔ untuk mengubah urutan. Tekan Enter untuk menyimpan edit.
+          </div>
+          <div
+            style={{
+              marginTop: 14,
+              display: "flex",
+              justifyContent: "flex-end",
+            }}
+          >
+            <button className="btn-save" onClick={handleSaveSyarat}>
+              <Ic.save /> Simpan Syarat
+            </button>
           </div>
         </div>
       </div>
@@ -586,24 +1017,114 @@ function SettingsPage({ isSA }) {
       {isSA && (
         <div className="danger-zone">
           <div className="danger-head">
-            <div className="danger-title"><Ic.warn /> Zona Bahaya</div>
-            <div className="danger-sub">Tindakan di bawah ini bersifat irreversible dan akan mengubah data secara permanen</div>
+            <div className="danger-title">
+              <Ic.warn /> Zona Bahaya
+            </div>
+            <div className="danger-sub">
+              Tindakan di bawah ini bersifat irreversible dan akan mengubah data
+              secara permanen
+            </div>
           </div>
           <div className="danger-body">
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 20, flexWrap: "wrap" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                justifyContent: "space-between",
+                gap: 20,
+                flexWrap: "wrap",
+              }}
+            >
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: ".84rem", fontWeight: 600, color: "#111827", marginBottom: 4 }}>
+                <div
+                  style={{
+                    fontSize: ".84rem",
+                    fontWeight: 600,
+                    color: "#111827",
+                    marginBottom: 4,
+                  }}
+                >
                   Mulai Tahun Ajaran Baru
                 </div>
-                <div style={{ fontSize: ".77rem", color: "#6b7280", lineHeight: 1.6 }}>
-                  Memindahkan tagihan belum lunas ke arsip, menghapus data PPDB dan tagihan aktif, serta mereset nominal SPP semua siswa ke 0. Data siswa, sekolah, admin, dan riwayat pembayaran (history_spp) <strong>tetap dipertahankan</strong>.
+                <div
+                  style={{
+                    fontSize: ".77rem",
+                    color: "#6b7280",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  Memindahkan tagihan belum lunas ke arsip, menghapus data PPDB
+                  dan tagihan aktif, serta mereset nominal SPP semua siswa ke 0.
+                  Data siswa, sekolah, admin, dan riwayat pembayaran
+                  (history_spp) <strong>tetap dipertahankan</strong>.
                 </div>
-                <div style={{ marginTop: 8, fontSize: ".72rem", color: "#dc2626", display: "flex", alignItems: "center", gap: 4 }}>
+                <div
+                  style={{
+                    marginTop: 8,
+                    fontSize: ".72rem",
+                    color: "#dc2626",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 4,
+                  }}
+                >
                   <Ic.warn /> Pastikan sudah backup data sebelum melanjutkan
                 </div>
               </div>
-              <button className="btn-danger-outline" onClick={() => setShowTaBaruStep1(true)}>
+              <button
+                className="btn-danger-outline"
+                onClick={() => setShowTaBaruStep1(true)}
+              >
                 <Ic.calendar /> Mulai Tahun Ajaran Baru
+              </button>
+            </div>
+          </div>
+
+          {/* ── Reset ke data awal ── */}
+          <div
+            style={{
+              borderTop: "1px solid #fee2e2",
+              marginTop: 16,
+              padding: 16,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                justifyContent: "space-between",
+                gap: 20,
+                flexWrap: "wrap",
+              }}
+            >
+              <div style={{ flex: 1 }}>
+                <div
+                  style={{
+                    fontSize: ".84rem",
+                    fontWeight: 600,
+                    color: "#111827",
+                    marginBottom: 4,
+                  }}
+                >
+                  Reset ke Data Awal
+                </div>
+                <div
+                  style={{
+                    fontSize: ".77rem",
+                    color: "#6b7280",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  Hapus semua data dan kembalikan ke data seed awal
+                  (seedData.js). Berguna untuk testing atau jika data sudah
+                  berantakan. Semua perubahan akan hilang.
+                </div>
+              </div>
+              <button
+                className="btn-danger-outline"
+                onClick={() => setShowResetConfirm(true)}
+              >
+                <Ic.warn /> Reset Data Awal
               </button>
             </div>
           </div>
@@ -633,6 +1154,19 @@ function SettingsPage({ isSA }) {
         requireInput={CONFIRM_PHRASE}
         requireInputLabel={`Ketik <code>${CONFIRM_PHRASE}</code> untuk melanjutkan:`}
       />
+
+      {/* ── Konfirmasi reset data awal ── */}
+      <ConfirmDialog
+        open={showResetConfirm}
+        onClose={() => setShowResetConfirm(false)}
+        onConfirm={handleResetConfirmed}
+        title="Reset ke Data Awal"
+        description="Semua data yang ada akan dihapus dan diganti dengan data seed awal (seedData.js). Cocok untuk keperluan testing. Ketik kalimat berikut untuk melanjutkan."
+        confirmLabel="Reset Sekarang"
+        variant="danger"
+        requireInput={CONFIRM_PHRASE_RESET}
+        requireInputLabel={`Ketik <code>${CONFIRM_PHRASE_RESET}</code> untuk melanjutkan:`}
+      />
     </div>
   );
 }
@@ -640,16 +1174,24 @@ function SettingsPage({ isSA }) {
 // ─── PAGE EXPORT ──────────────────────────────────────────────────────────────
 export default function AdminSettingPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, requireSuperAdmin, getAdminSession, logout, isSuperAdmin } = useAdminAuth();
+  const {
+    isAuthenticated,
+    requireSuperAdmin,
+    getAdminSession,
+    logout,
+    isSuperAdmin,
+  } = useAdminAuth();
+  const db = useDB();
 
   // ─── RBAC Guard: harus login + harus superadmin ──────────────────────────
   useEffect(() => {
-    if (!isAuthenticated())        navigate("/admin", { replace: true });
-    else if (!requireSuperAdmin()) navigate("/admin/dashboard", { replace: true });
+    if (!isAuthenticated()) navigate("/admin", { replace: true });
+    else if (!requireSuperAdmin())
+      navigate("/admin/dashboard", { replace: true });
   }, []);
 
   const session = getAdminSession();
-  const admin   = session
+  const admin = session
     ? { nama: session.nama, role: session.role, sekolah_id: session.sekolah_id }
     : { nama: "Admin", role: "superadmin", sekolah_id: null };
 
@@ -658,11 +1200,19 @@ export default function AdminSettingPage() {
     navigate("/admin", { replace: true });
   }
 
+  const { handleBackup, handleRestore } = useBackupRestore();
+  const sa = isSuperAdmin();
+
   return (
     <>
       <style>{pageCss}</style>
-      <AdminLayout admin={admin} onLogout={handleLogout}>
-        <SettingsPage isSA={isSuperAdmin()} />
+      <AdminLayout
+        admin={admin}
+        onLogout={handleLogout}
+        onBackup={sa ? handleBackup : undefined}
+        onRestore={sa ? handleRestore : undefined}
+      >
+        <SettingsPage isSA={sa} />
       </AdminLayout>
     </>
   );

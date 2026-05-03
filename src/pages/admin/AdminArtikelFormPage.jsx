@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import AdminLayout from "../../components/admin/AdminLayout";
 import useAdminAuth from "../../hooks/useAdminAuth";
+import useBackupRestore from "../../hooks/useBackupRestore";
 import useDB from "../../hooks/useDB";
 import WysiwygEditor from "../../components/ui/WysiwygEditor";
 
@@ -29,7 +30,7 @@ function slugify(text) {
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const css = `
-  .ed-page { padding: 26px 26px 56px; flex: 1; min-width: 0; overflow-x: hidden; }
+  .ed-page { padding: 26px 26px 56px; flex: 1; min-width: 0; }
   @media (max-width: 640px) { .ed-page { padding: 16px 14px 48px; } }
   .ed-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; flex-wrap: wrap; gap: 10px; }
   .ed-back-btn { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 8px; background: none; border: 1.5px solid #e5e7eb; font-size: .8rem; font-family: 'DM Sans', sans-serif; color: #6b7280; cursor: pointer; transition: all .14s; }
@@ -96,12 +97,30 @@ const css = `
 
 // ─── ICON ─────────────────────────────────────────────────────────────────────
 const IcArrowLeft = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d="M19 12H5M12 5l-7 7 7 7" />
   </svg>
 );
 const IcCheck = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <polyline points="20 6 9 17 4 12" />
   </svg>
 );
@@ -112,8 +131,18 @@ function TagChipInput({ tags, onChange }) {
   const inputRef = useRef(null);
 
   const addTag = (raw) => {
-    const val = raw.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
-    if (!val || tags.includes(val) || tags.length >= MAX_TAGS || val.length > MAX_TAG_LEN) return;
+    const val = raw
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, "-")
+      .replace(/[^a-z0-9-]/g, "");
+    if (
+      !val ||
+      tags.includes(val) ||
+      tags.length >= MAX_TAGS ||
+      val.length > MAX_TAG_LEN
+    )
+      return;
     onChange([...tags, val]);
     setInputVal("");
   };
@@ -121,8 +150,11 @@ function TagChipInput({ tags, onChange }) {
   const removeTag = (idx) => onChange(tags.filter((_, i) => i !== idx));
 
   const handleKeyDown = (e) => {
-    if (["Enter", ",", "Tab"].includes(e.key)) { e.preventDefault(); addTag(inputVal); }
-    else if (e.key === "Backspace" && inputVal === "" && tags.length > 0) onChange(tags.slice(0, -1));
+    if (["Enter", ",", "Tab"].includes(e.key)) {
+      e.preventDefault();
+      addTag(inputVal);
+    } else if (e.key === "Backspace" && inputVal === "" && tags.length > 0)
+      onChange(tags.slice(0, -1));
   };
 
   return (
@@ -131,7 +163,15 @@ function TagChipInput({ tags, onChange }) {
         {tags.map((tag, i) => (
           <span key={tag} className="ed-tag-chip">
             #{tag}
-            <button className="ed-tag-x" onMouseDown={(e) => { e.preventDefault(); removeTag(i); }}>×</button>
+            <button
+              className="ed-tag-x"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                removeTag(i);
+              }}
+            >
+              ×
+            </button>
           </span>
         ))}
         {tags.length < MAX_TAGS && (
@@ -141,13 +181,19 @@ function TagChipInput({ tags, onChange }) {
             value={inputVal}
             onChange={(e) => setInputVal(e.target.value)}
             onKeyDown={handleKeyDown}
-            onBlur={() => { if (inputVal.trim()) addTag(inputVal); }}
-            placeholder={tags.length === 0 ? "Tambahkan tag lalu tekan Enter..." : ""}
+            onBlur={() => {
+              if (inputVal.trim()) addTag(inputVal);
+            }}
+            placeholder={
+              tags.length === 0 ? "Tambahkan tag lalu tekan Enter..." : ""
+            }
           />
         )}
       </div>
       <div className="ed-tag-hint">
-        Tekan <strong>Enter</strong>, <strong>koma</strong>, atau <strong>Tab</strong> untuk menambah tag · Maks {MAX_TAGS} tag · {tags.length}/{MAX_TAGS}
+        Tekan <strong>Enter</strong>, <strong>koma</strong>, atau{" "}
+        <strong>Tab</strong> untuk menambah tag · Maks {MAX_TAGS} tag ·{" "}
+        {tags.length}/{MAX_TAGS}
       </div>
     </div>
   );
@@ -159,7 +205,10 @@ function ThumbnailUpload({ value, onChange }) {
 
   const handleFile = (e) => {
     const file = e.target.files?.[0];
-    if (file?.type.startsWith("image/")) { onChange(file.name); e.target.value = ""; }
+    if (file?.type.startsWith("image/")) {
+      onChange(file.name);
+      e.target.value = "";
+    }
   };
 
   const handleDrop = (e) => {
@@ -172,29 +221,79 @@ function ThumbnailUpload({ value, onChange }) {
     <div className="ed-thumb-area">
       {value ? (
         <div className="ed-thumb-preview">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#16a34a"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
           </svg>
           <span className="ed-thumb-fname">{value}</span>
-          <button className="ed-thumb-remove" onClick={() => onChange("")} title="Hapus thumbnail">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          <button
+            className="ed-thumb-remove"
+            onClick={() => onChange("")}
+            title="Hapus thumbnail"
+          >
+            <svg
+              width="11"
+              height="11"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
           </button>
         </div>
       ) : (
-        <div className="ed-thumb-dropzone" onClick={() => fileRef.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
+        <div
+          className="ed-thumb-dropzone"
+          onClick={() => fileRef.current?.click()}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={handleDrop}
+        >
           <div className="ed-thumb-ico">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
             </svg>
           </div>
           <div className="ed-thumb-lbl">Klik untuk pilih gambar</div>
-          <div className="ed-thumb-sub">atau drag &amp; drop di sini · JPG, PNG, WebP</div>
+          <div className="ed-thumb-sub">
+            atau drag &amp; drop di sini · JPG, PNG, WebP
+          </div>
         </div>
       )}
-      <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleFile} />
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        style={{ display: "none" }}
+        onChange={handleFile}
+      />
       {value && (
         <div style={{ fontSize: ".67rem", color: "#9ca3af" }}>
-          Hanya nama file yang disimpan. Pastikan file tersedia di folder assets proyek.
+          Hanya nama file yang disimpan. Pastikan file tersedia di folder assets
+          proyek.
         </div>
       )}
     </div>
@@ -205,13 +304,15 @@ function ThumbnailUpload({ value, onChange }) {
 export default function AdminArtikelFormPage() {
   const navigate = useNavigate();
   const { id } = useParams(); // undefined = tambah baru, string = edit
-  const { isAuthenticated, requireSuperAdmin, getAdminSession, logout } = useAdminAuth();
+  const { isAuthenticated, requireSuperAdmin, getAdminSession, logout } =
+    useAdminAuth();
   const db = useDB();
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
     if (!isAuthenticated()) navigate("/admin", { replace: true });
-    else if (!requireSuperAdmin()) navigate("/admin/dashboard", { replace: true });
+    else if (!requireSuperAdmin())
+      navigate("/admin/dashboard", { replace: true });
   }, []);
 
   const session = getAdminSession();
@@ -227,13 +328,19 @@ export default function AdminArtikelFormPage() {
   const [judul, setJudul] = useState(existingData?.judul || "");
   const [slug, setSlug] = useState(existingData?.slug || "");
   const [slugManual, setSlugManual] = useState(false);
-  const [kategori, setKategori] = useState(existingData?.kategori || KATEGORI_LIST[0]);
+  const [kategori, setKategori] = useState(
+    existingData?.kategori || KATEGORI_LIST[0],
+  );
   const [author, setAuthor] = useState(existingData?.author || admin.nama);
-  const [tanggal, setTanggal] = useState(existingData?.tanggal || new Date().toISOString().slice(0, 10));
+  const [tanggal, setTanggal] = useState(
+    existingData?.tanggal || new Date().toISOString().slice(0, 10),
+  );
   const [published, setPublished] = useState(existingData?.published ?? false);
   const [tags, setTags] = useState(existingData?.tags || []);
   const [thumbnail, setThumbnail] = useState(existingData?.thumbnail || "");
-  const [konten, setKonten] = useState(existingData?.konten || existingData?.konten_wysiwyg || "");
+  const [konten, setKonten] = useState(
+    existingData?.konten || existingData?.konten_wysiwyg || "",
+  );
 
   const handleJudulChange = (val) => {
     setJudul(val);
@@ -246,7 +353,10 @@ export default function AdminArtikelFormPage() {
   };
 
   const handleSave = () => {
-    if (!judul.trim()) { showToast("Judul artikel wajib diisi"); return; }
+    if (!judul.trim()) {
+      showToast("Judul artikel wajib diisi");
+      return;
+    }
 
     const payload = {
       id: existingData?.id || db.generateId("art"),
@@ -276,27 +386,45 @@ export default function AdminArtikelFormPage() {
     logout();
     navigate("/admin", { replace: true });
   }
+  const { handleBackup, handleRestore } = useBackupRestore();
 
   return (
     <>
       <style>{css}</style>
-      <AdminLayout admin={admin} onLogout={handleLogout}>
+      <AdminLayout
+        admin={admin}
+        onLogout={handleLogout}
+        onBackup={handleBackup}
+        onRestore={handleRestore}
+      >
         <div className="ed-page">
           {/* Topbar */}
           <div className="ed-topbar">
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <button className="ed-back-btn" onClick={() => navigate("/admin/artikel")}>
+              <button
+                className="ed-back-btn"
+                onClick={() => navigate("/admin/artikel")}
+              >
                 <IcArrowLeft /> Kembali
               </button>
               <div>
-                <div className="ed-title-h">{isEdit ? "Edit Artikel" : "Tulis Artikel Baru"}</div>
+                <div className="ed-title-h">
+                  {isEdit ? "Edit Artikel" : "Tulis Artikel Baru"}
+                </div>
                 <div className="ed-sub">
-                  {isEdit ? `Mengedit: ${existingData?.judul || ""}` : "Buat konten baru untuk blog LPIH"}
+                  {isEdit
+                    ? `Mengedit: ${existingData?.judul || ""}`
+                    : "Buat konten baru untuk blog LPIH"}
                 </div>
               </div>
             </div>
             <div className="ed-actions">
-              <button className="btn-ghost" onClick={() => navigate("/admin/artikel")}>Batal</button>
+              <button
+                className="btn-ghost"
+                onClick={() => navigate("/admin/artikel")}
+              >
+                Batal
+              </button>
               <button className="btn-primary" onClick={handleSave}>
                 <IcCheck /> {isEdit ? "Simpan Perubahan" : "Terbitkan Artikel"}
               </button>
@@ -308,9 +436,14 @@ export default function AdminArtikelFormPage() {
             <div>
               {/* Judul + Slug */}
               <div className="ed-card">
-                <div className="ed-card-body" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <div
+                  className="ed-card-body"
+                  style={{ display: "flex", flexDirection: "column", gap: 14 }}
+                >
                   <div>
-                    <label className="ed-label">Judul Artikel <span style={{ color: "#dc2626" }}>*</span></label>
+                    <label className="ed-label">
+                      Judul Artikel <span style={{ color: "#dc2626" }}>*</span>
+                    </label>
                     <input
                       className="ed-input"
                       placeholder="Masukkan judul artikel..."
@@ -326,10 +459,19 @@ export default function AdminArtikelFormPage() {
                         className="ed-slug-input"
                         placeholder="slug-artikel"
                         value={slug}
-                        onChange={(e) => { setSlug(e.target.value); setSlugManual(true); }}
+                        onChange={(e) => {
+                          setSlug(e.target.value);
+                          setSlugManual(true);
+                        }}
                       />
                     </div>
-                    <div style={{ fontSize: ".65rem", color: "#9ca3af", marginTop: 4 }}>
+                    <div
+                      style={{
+                        fontSize: ".65rem",
+                        color: "#9ca3af",
+                        marginTop: 4,
+                      }}
+                    >
                       Auto-generate dari judul. Bisa diedit manual.
                     </div>
                   </div>
@@ -338,8 +480,21 @@ export default function AdminArtikelFormPage() {
 
               {/* Konten WYSIWYG */}
               <div className="ed-card">
-                <div style={{ padding: "12px 16px 0", borderBottom: "1px solid #f3f4f6" }}>
-                  <span style={{ fontSize: ".78rem", fontWeight: 500, color: "#374151" }}>Konten Artikel</span>
+                <div
+                  style={{
+                    padding: "12px 16px 0",
+                    borderBottom: "1px solid #f3f4f6",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: ".78rem",
+                      fontWeight: 500,
+                      color: "#374151",
+                    }}
+                  >
+                    Konten Artikel
+                  </span>
                 </div>
                 <WysiwygEditor
                   value={konten}
@@ -373,10 +528,19 @@ export default function AdminArtikelFormPage() {
               <div className="ed-meta-card">
                 <div className="ed-meta-head">Status Publikasi</div>
                 <div className="ed-meta-body">
-                  <button className={`ed-pub-toggle${published ? " on" : ""}`} onClick={() => setPublished((p) => !p)}>
+                  <button
+                    className={`ed-pub-toggle${published ? " on" : ""}`}
+                    onClick={() => setPublished((p) => !p)}
+                  >
                     <div className="ed-pub-toggle-left">
-                      <span className="ed-pub-toggle-lbl">{published ? "Published" : "Draft"}</span>
-                      <span className="ed-pub-toggle-sub">{published ? "Tampil di blog publik" : "Tersimpan sebagai draft"}</span>
+                      <span className="ed-pub-toggle-lbl">
+                        {published ? "Published" : "Draft"}
+                      </span>
+                      <span className="ed-pub-toggle-sub">
+                        {published
+                          ? "Tampil di blog publik"
+                          : "Tersimpan sebagai draft"}
+                      </span>
                     </div>
                     <div className={`ed-switch${published ? " on" : ""}`}>
                       <div className="ed-switch-track" />
@@ -392,26 +556,68 @@ export default function AdminArtikelFormPage() {
                 <div className="ed-meta-body">
                   <div className="ed-meta-row">
                     <label className="ed-label">Kategori</label>
-                    <select className="ar-select" value={kategori} onChange={(e) => setKategori(e.target.value)}>
-                      {KATEGORI_LIST.map((k) => <option key={k} value={k}>{k}</option>)}
+                    <select
+                      className="ar-select"
+                      value={kategori}
+                      onChange={(e) => setKategori(e.target.value)}
+                    >
+                      {KATEGORI_LIST.map((k) => (
+                        <option key={k} value={k}>
+                          {k}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div className="ed-meta-row">
                     <label className="ed-label">Author</label>
-                    <input className="ed-input" value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Nama penulis" />
+                    <input
+                      className="ed-input"
+                      value={author}
+                      onChange={(e) => setAuthor(e.target.value)}
+                      placeholder="Nama penulis"
+                    />
                   </div>
                   <div className="ed-meta-row">
                     <label className="ed-label">Tanggal Terbit</label>
-                    <input className="ed-input" type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+                    <input
+                      className="ed-input"
+                      type="date"
+                      value={tanggal}
+                      onChange={(e) => setTanggal(e.target.value)}
+                    />
                   </div>
                 </div>
               </div>
 
               {/* Tips */}
-              <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, padding: "12px 14px" }}>
-                <div style={{ fontSize: ".72rem", fontWeight: 500, color: "#166534", marginBottom: 4 }}>💡 Tips</div>
-                <div style={{ fontSize: ".72rem", color: "#4b7c5b", lineHeight: 1.6 }}>
-                  Atur status ke <strong>Published</strong> agar artikel langsung tampil di halaman Blog publik. Draft hanya terlihat dari panel admin.
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: 10,
+                  padding: "12px 14px",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: ".72rem",
+                    fontWeight: 500,
+                    color: "#166534",
+                    marginBottom: 4,
+                  }}
+                >
+                  💡 Tips
+                </div>
+                <div
+                  style={{
+                    fontSize: ".72rem",
+                    color: "#4b7c5b",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  Atur status ke <strong>Published</strong> agar artikel
+                  langsung tampil di halaman Blog publik. Draft hanya terlihat
+                  dari panel admin.
                 </div>
               </div>
             </div>
